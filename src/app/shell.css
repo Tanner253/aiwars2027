@@ -105,3 +105,5 @@ body:has(.scale-mini) .site-footer { padding-bottom: calc(env(safe-area-inset-bo
 .burn-chip:hover { border-color: #ff7745; color: white; }
 @media (max-width: 1180px) { .burn-chip span { display: none; } }
 @media (max-width: 420px) { .burn-chip { padding: 0 8px; font-size: 13px; gap: 4px; } }
+/* Room for the burn chip on phones: the logo keeps its symbol and drops the words. */
+@media (max-width: 480px) { .site-nav:has(.burn-chip) .wordmark > span { display: none; } }
