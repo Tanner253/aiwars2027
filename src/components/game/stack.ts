@@ -8,6 +8,10 @@
 // World units: the play field is FIELD wide; y counts up from the floor in block heights.
 
 export const FIELD = 100;
+export const TICK_HZ = 120;
+export const MAX_RUN_TICKS = 15 * 60 * TICK_HZ;
+export const MAX_DROPS = 2_000;
+const DT = 1 / TICK_HZ;
 const START_W = 56;
 const MAX_W = 72;
 const PERFECT = 1.6;
@@ -34,11 +38,14 @@ export type World = {
   overReason: string;
   endedAt: number;
   landedAt: number;
+  tick: number;
+  remainder: number;
   // Camera height (in blocks) and a short flash after a perfect.
   cam: number;
   flash: number;
   // Text that pops over the stack ("PERFECT", "SCALING LAW").
   pop: { text: string; t: number } | null;
+  award: { text: string; at: number } | null;
   t: number;
 };
 
@@ -56,21 +63,26 @@ export function newGame(): World {
     overReason: "",
     endedAt: 0,
     landedAt: -1,
+    tick: 0,
+    remainder: 0,
     cam: 0,
     flash: 0,
     pop: null,
+    award: null,
     t: 0,
   };
 }
 
 export const height = (w: World) => w.stack.length - 1;
 
-// Advance the world by dt seconds.
-export function step(w: World, dt: number) {
-  w.t += dt;
+// A drop belongs to the last displayed simulation tick. This same motion
+// function runs in the browser and during verification, regardless of frame rate.
+function moveOneTick(w: World) {
+  w.tick++;
+  w.t = w.tick / TICK_HZ;
   if (!w.over) {
     const c = w.cur;
-    c.x += c.dir * c.speed * dt;
+    c.x += c.dir * c.speed * DT;
     const lo = -c.w * 0.6;
     const hi = FIELD - c.w * 0.4;
     if (c.x > hi) {
@@ -81,6 +93,21 @@ export function step(w: World, dt: number) {
       c.dir = 1;
     }
   }
+}
+
+export function step(w: World, seconds: number) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return;
+  // Keep any fraction across animation frames and pauses.
+  const ticks = w.remainder + seconds * TICK_HZ;
+  const count = Math.floor(ticks + 1e-9);
+  w.remainder = ticks - count;
+  for (let i = 0; i < count; i++) {
+    moveOneTick(w);
+    stepEffects(w, DT);
+  }
+}
+
+function stepEffects(w: World, dt: number) {
   for (const f of w.falling) {
     f.vy -= GRAVITY * dt;
     f.y += f.vy * dt * 0.12;
@@ -88,14 +115,14 @@ export function step(w: World, dt: number) {
     f.rot += f.vr * dt;
     f.life -= dt;
   }
-  w.falling = w.falling.filter((f) => f.life > 0);
+  if (w.falling.length) w.falling = w.falling.filter((f) => f.life > 0);
   for (const s of w.sparks) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.vy -= 14 * dt;
     s.life -= dt;
   }
-  w.sparks = w.sparks.filter((s) => s.life > 0);
+  if (w.sparks.length) w.sparks = w.sparks.filter((s) => s.life > 0);
   const target = Math.max(0, height(w) - 6);
   w.cam += (target - w.cam) * Math.min(1, dt * 5);
   w.flash = Math.max(0, w.flash - dt * 2.5);
@@ -103,6 +130,7 @@ export function step(w: World, dt: number) {
     w.pop.t += dt;
     if (w.pop.t > 0.9) w.pop = null;
   }
+  if (w.award && w.t - w.award.at > 1.1) w.award = null;
 }
 
 // Drop the moving block. Returns "over" when it misses the stack.
@@ -116,7 +144,7 @@ export function drop(w: World, motion: boolean): "over" | "perfect" | "cut" | nu
   const overlap = right - left;
 
   if (overlap <= 0) {
-    w.falling.push({ x: c.x, w: c.w, y, vy: 0, vx: c.dir * 8, rot: 0, vr: c.dir * 1.6, life: 2.4 });
+    if (motion) w.falling.push({ x: c.x, w: c.w, y, vy: 0, vx: c.dir * 8, rot: 0, vr: c.dir * 1.6, life: 2.4 });
     w.over = true;
     w.endedAt = w.t;
     w.overReason = "Missed the stack";
@@ -147,7 +175,7 @@ export function drop(w: World, motion: boolean): "over" | "perfect" | "cut" | nu
     block = { x: left, w: overlap, y, perfect: false };
     const cutX = c.x < top.x ? c.x : right;
     const cutW = c.w - overlap;
-    if (cutW > 0.05) w.falling.push({ x: cutX, w: cutW, y, vy: 0, vx: (c.x < top.x ? -1 : 1) * 10, rot: 0, vr: (c.x < top.x ? -1 : 1) * 2, life: 2 });
+    if (motion && cutW > 0.05) w.falling.push({ x: cutX, w: cutW, y, vy: 0, vx: (c.x < top.x ? -1 : 1) * 10, rot: 0, vr: (c.x < top.x ? -1 : 1) * 2, life: 2 });
     w.score += 1;
     ev = "cut";
   }
@@ -176,4 +204,24 @@ export function drop(w: World, motion: boolean): "over" | "perfect" | "cut" | nu
     speed: Math.min(MAX_SPEED, BASE_SPEED + SPEED_STEP * height(w)),
   };
   return ev;
+}
+
+// An accepted recording ends with exactly one miss. Never trust the client's
+// score, elapsed time, or layer count. Rendering and particle updates are skipped.
+export function replayScale(inputs: number[]): { score: number; elapsed: number; detail: number } | null {
+  if (!Array.isArray(inputs) || !inputs.length || inputs.length > MAX_DROPS) return null;
+  let prev = 0;
+  for (const tick of inputs) {
+    if (!Number.isSafeInteger(tick) || tick <= prev || tick > MAX_RUN_TICKS) return null;
+    prev = tick;
+  }
+  const w = newGame();
+  for (let i = 0; i < inputs.length; i++) {
+    while (w.tick < inputs[i]) moveOneTick(w);
+    if (drop(w, false) === "over") {
+      if (i !== inputs.length - 1) return null;
+      return { score: w.score, elapsed: Math.round(1000 * w.tick / TICK_HZ), detail: height(w) };
+    }
+  }
+  return null;
 }

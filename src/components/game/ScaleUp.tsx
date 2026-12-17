@@ -1,12 +1,14 @@
 "use client";
 
-import { Gamepad2, Layers, Minus, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpRight, Gamepad2, Layers, Minus, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { TEAMS } from "@/config/candidates";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { createAudio } from "../war/audio";
+import { useRankedRun, ScoreEntry } from "../scores/ScoreEntry";
 import type { GameView } from "./GameProvider";
-import { drop, height, newGame, step } from "./stack";
+import { drop, height, MAX_DROPS, MAX_RUN_TICKS, newGame, step } from "./stack";
 import { draw, PALETTE, preview } from "./scene";
 import "./game.css";
 
@@ -14,7 +16,7 @@ const BEST_KEY = "aiw27_scaleup_best";
 const LAB_KEY = "aiw27_scaleup_lab";
 
 type Screen = "ready" | "playing" | "over";
-type Last = { score: number; layers: number; perfects: number; combo: number; reason: string; record: boolean };
+type Last = { score: number; layers: number; perfects: number; combo: number; reason: string; record: boolean; pilot: number };
 
 const read = (k: string) => {
   try {
@@ -43,6 +45,9 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
   const drag = useRef<{ x: number; y: number } | null>(null);
   const lab = TEAMS.find((t) => t.id === labId) ?? TEAMS[0];
   const pilot = TEAMS.indexOf(lab);
+  const ranked = useRankedRun("scale", pilot);
+  const inputs = useRef<number[]>([]);
+  const [localOnly, setLocalOnly] = useState(false);
   const light = PALETTE[pilot];
   const open = view === "open";
   const audio = useRef<ReturnType<typeof createAudio> | null>(null);
@@ -99,6 +104,9 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
   }, [open, playing]);
 
   function start() {
+    ranked.start();
+    inputs.current = [];
+    setLocalOnly(false);
     world.current = newGame();
     if (sound) {
       enableSound();
@@ -160,16 +168,28 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
 
   function place() {
     const w = world.current;
-    if (!playing || paused) return;
+    const trace = inputs.current;
+    if (!playing || paused || w.over || w.tick <= (trace[trace.length - 1] ?? 0)) return;
     const event = drop(w, !reduced);
     if (!event) return;
+    // A very long session can still beat this device's record.
+    const eligible = trace.length < MAX_DROPS && w.tick <= MAX_RUN_TICKS;
+    if (eligible) trace.push(w.tick);
+    else setLocalOnly(true);
     if (event === "over") {
+      if (eligible) ranked.finish(trace, w.score);
       const record = w.score > bestAtStart.current;
       audio.current?.play(record ? "finish" : "close");
-      setLast({ score: w.score, layers: height(w), perfects: w.perfects, combo: w.bestCombo, reason: w.overReason, record });
+      setLast({ score: w.score, layers: height(w), perfects: w.perfects, combo: w.bestCombo, reason: w.overReason, record, pilot });
       return;
     }
-    audio.current?.play(event === "perfect" ? w.combo === 3 ? "finish" : "select" : "hit");
+    const prevScore = w.score - (event === "perfect" ? 2 : 1);
+    const newBest = bestAtStart.current > 0 && prevScore <= bestAtStart.current && w.score > bestAtStart.current;
+    const milestone = Math.floor(prevScore / 10) < Math.floor(w.score / 10);
+    if (newBest || milestone) {
+      w.award = { text: newBest ? "New best!" : `${Math.floor(w.score / 10) * 10} points!`, at: w.t };
+    }
+    audio.current?.play(newBest || milestone || w.combo === 3 ? "finish" : event === "perfect" ? "select" : "hit");
     if (w.score > best) {
       write(BEST_KEY, String(w.score));
       setBest(w.score);
@@ -180,8 +200,9 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
 
   function key(e: KeyboardEvent) {
     const name = e.key.toLowerCase();
+    if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
     if (name === "escape") setView("mini");
-    else if (e.target instanceof HTMLButtonElement) return;
+    else if ((e.target as HTMLElement).closest("a, button")) return;
     else if (name === " " || name === "j" || name === "arrowdown") {
       if (!e.repeat) place();
     } else if (name === "enter" && !playing) start();
@@ -206,6 +227,9 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
   }
 
   const score = playing ? liveScore : best;
+  const beatRecord = bestAtStart.current > 0 && score <= bestAtStart.current;
+  const goal = beatRecord ? bestAtStart.current + 1 : (Math.floor(score / 10) + 1) * 10;
+  const progress = beatRecord ? score / goal : score % 10 / 10;
   if (!open) {
     return (
       <div className="scale-mini">
@@ -259,11 +283,18 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
               <span>{lab.school}</span>
             </div>
             <div className="scale-streak" data-full={combo >= 3}>
-              <b>{combo > 0 ? "×" + combo : "Combo"}</b>
+              <b>{combo > 0 ? `×${combo}` : "Combo"}</b>
               <span>{[1,2,3].map(i => <i key={i} data-on={combo >= i} />)}</span>
+              {combo > 0 && <small>{combo >= 3 ? "Boost" : `${3 - combo} to boost`}</small>}
             </div>
           </div>
-          <div className="sr-only" role="status">{score} points, {combo} consecutive perfect drops.</div>
+          <div className="scale-goal" data-record={beatRecord}>
+            <span>{localOnly ? "Local run" : beatRecord ? `Beat ${bestAtStart.current}` : `Goal ${goal}`}</span>
+            <div><i style={{ transform: `scaleX(${progress})` }} /></div>
+          </div>
+          <div className="sr-only" role="status">
+            {score} {score === 1 ? "point" : "points"}, {combo} consecutive perfect {combo === 1 ? "drop" : "drops"}.
+          </div>
           {paused ? (
             <div className="scale-paused">
               <h2 className="font-display">Paused</h2>
@@ -281,10 +312,10 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
         </div>
       ) : (
         <div className="scale-scroll">
-          <div className="scale-menu">
+          <div className="scale-menu" data-finished={!!last}>
             {last ? (
               <div className="scale-results" role="status">
-                <div className="scale-portrait" aria-hidden="true" />
+                <div className="scale-portrait" aria-hidden="true" style={{ "--pilot-index": last.pilot, "--pilot-light": PALETTE[last.pilot] } as CSSProperties} />
                 <p className="eyebrow">{last.record ? "New personal best" : last.reason}</p>
                 <h2 className="font-display">{last.score}<span>pts</span></h2>
                 <dl>
@@ -297,12 +328,22 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
               <div className="scale-intro">
                 <StackPreview light={light} reduced={reduced} />
                 <h2><ArcadeLogo /></h2>
-
               </div>
             )}
-            {!last && <p className="scale-rule">Stack the blocks. Overhangs fall away. Land <strong>3 perfect drops</strong> in a row to widen your stack.</p>}
+            {last ? (
+              localOnly ? <p className="scale-rule">This run exceeded the ranked limit. Your personal best stays on this device.</p>
+                : <ScoreEntry run={ranked} />
+            ) : <p className="scale-rule">Stack the blocks. Overhangs fall away. Land <strong>3 perfect drops</strong> in a row to widen your stack.</p>}
             <div className="scale-pick">
-              <div><span className="eyebrow">Select pilot</span><strong>{lab.name}</strong></div>
+              <div>
+                <span className="eyebrow">{last ? "Next pilot" : "Select pilot"}</span>
+                <strong>{lab.name}</strong>
+                {(!last || localOnly) && (
+                  <Link href="/leaderboards/?game=scale" className="scale-ranks" onClick={() => setView("closed")}>
+                    <Trophy size={13} aria-hidden />Leaderboard<ArrowUpRight size={13} aria-hidden />
+                  </Link>
+                )}
+              </div>
               <div className="scale-labs">
                 {TEAMS.map((t, index) => (
                   <button

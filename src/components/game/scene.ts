@@ -161,6 +161,43 @@ function sky(c: Pen, W: number, H: number, t: number, lift: number) {
   }
 }
 
+// At higher layers, the skyline slips below an illuminated planetary horizon.
+// Camera height drives the transition, so it freezes naturally on pause.
+function orbit(c: Pen, W: number, H: number, altitude: number, t: number) {
+  if (altitude <= 0) return;
+  const climb = Math.min(1, altitude / 19);
+  c.save();
+  c.globalAlpha = climb;
+  const night = c.createLinearGradient(0, 0, 0, H);
+  night.addColorStop(0, "#060725");
+  night.addColorStop(.55, "#2a246c");
+  night.addColorStop(.9, "#5143aa");
+  night.addColorStop(1, "#ef628f");
+  c.fillStyle = night;
+  c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 104; i++) {
+    const x = ((i * 29.97) % 1) * W;
+    const y = ((i * .607 + altitude * .006) % 1) * H;
+    c.fillStyle = i % 5 === 1 ? CYAN : "#fff";
+    c.globalAlpha = climb * (.57 + .32 * Math.sin(t * 1.4 + i));
+    c.fillRect(x, y, 1.5, 1.5);
+  }
+  c.globalAlpha = climb;
+  const r = Math.max(W * 1.35, H);
+  const x = W * .84;
+  const y = H * (1.08 - climb * .38) + r;
+  const planet = c.createRadialGradient(x,y,r*.75,x,y,r+34);
+  planet.addColorStop(0, "#18164d");
+  planet.addColorStop(.69, "#2044a6");
+  planet.addColorStop(.82, "#54ddff");
+  planet.addColorStop(.85, "#fffbd8");
+  planet.addColorStop(.86, "#79ecfaac");
+  planet.addColorStop(1, "#75eaff00");
+  c.fillStyle = planet;
+  c.fillRect(0,0,W,H);
+  c.restore();
+}
+
 export function preview(c: Pen, W: number,H: number,t: number,light:string) {
   c.clearRect(0,0,W,H);
   sky(c,W,H,t,0);
@@ -193,6 +230,7 @@ export function draw(c: Pen,W:number,H:number,w:World,light:string,code:string,m
   const sy=(y:number)=>floor-(y+1-w.cam)*bh+bounce;
   const top=w.stack[h];
   c.clearRect(0,0,W,H);
+  orbit(c,W,H,w.cam,t);
   sky(c,W,H,t,w.cam*bh*.16);
   const shade=c.createLinearGradient(0,0,0,H);
   shade.addColorStop(0,"#080b29d0");
@@ -307,20 +345,38 @@ export function draw(c: Pen,W:number,H:number,w:World,light:string,code:string,m
   c.font="bold 12px monospace";
   c.fillText(h+(h===1?" LAYER":" LAYERS"),W/2,H*.032+size+10);
 
-  if (w.pop || age<.48) {
+  if (w.award || w.pop || age<.48) {
     c.save();
-    const p=w.pop ? w.pop.t/.9 : age/.48;
-    const text=w.pop ? w.pop.text.toUpperCase()+"  +2" : "+1";
-    const y=Math.max(H*.2 + 26,sy(h+3.35)-(motion?p*19:0));
+    const p=w.award ? (w.t - w.award.at)/1.1 : w.pop ? w.pop.t/.9 : age/.48;
+    const text=w.award ? w.award.text.toUpperCase() : w.pop ? w.pop.text.toUpperCase()+"  +2" : "+1";
+    const y=Math.max(H*.23 + 38,sy(h+3.35)-(motion?p*19:0));
     c.translate(W/2,y);
     c.transform(1,0,-.15,1,0,0);
     c.lineJoin="round";
     c.globalAlpha=motion ? Math.min(1,(1-p)*4):1;
     c.font=Math.min(bh*.88,33)+"px Anton, Impact, sans-serif";
+    if (w.award) {
+      const span = c.measureText(text).width/2 + 14;
+      const half = Math.min(23,bh*.68);
+      if (motion) {
+        const k = 1 + .19 * Math.sin(p * 15) * Math.exp(-p * 5);
+        c.scale(k,k);
+      }
+      c.translate(0, -half*.46);
+      c.fillStyle=PINK;
+      c.fillRect(-span+5,-half+4,span*2,half*2);
+      c.fillStyle=INK;
+      c.fillRect(-span,-half,span*2,half*2);
+      for (const side of [-1,1]) {
+        c.fillStyle=GOLD;
+        for(let i=0;i<3;i++) c.fillRect(side*(span+11+i*7),-half,side*4,half*2);
+      }
+      c.textBaseline="middle";
+    }
     c.strokeStyle=INK;
     c.lineWidth=5;
     c.strokeText(text,0,0);
-    c.fillStyle=w.pop ? GOLD : "#fff";
+    c.fillStyle=w.pop || w.award ? GOLD : "#fff";
     c.fillText(text,0,0);
     c.restore();
   }

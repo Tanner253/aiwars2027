@@ -70,6 +70,92 @@ function machine(index:number,flare:T.Texture) {
   return {hull,sheen,shadow,move};
 }
 
+// A signed-distance ring keeps the hot inner line, six rotating panels and
+// their glow legible at a distance. Each gate takes one draw call.
+function makeGate() {
+  const uniforms={phase:{value:0},gain:{value:1}};
+  const mesh=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms,
+    vertexShader:`
+      varying vec2 p;
+      void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+    fragmentShader:`
+      varying vec2 p;
+      uniform float phase;
+      uniform float gain;
+      void main(){
+        float r=length(p);
+        float w=max(fwidth(r)*.7,.012);
+        float d=abs(r-2.39);
+        float a=atan(p.y,p.x)+phase;
+        float slice=abs(fract(a*.95493)-.5);
+        float rim=1.-smoothstep(.11,.11+w,d);
+        float face=1.-smoothstep(.025,.025+w,d);
+        float pad=(1.-smoothstep(.13,.13+w,abs(r-2.68)))*(1.-smoothstep(.29,.32,slice));
+        float edge=1.-smoothstep(.23,.23+w,d);
+        float glow=exp(-d*3.2);
+        float alpha=max(max(max(rim,pad),edge*.82),glow*.9);
+        vec3 light=mix(vec3(.29,.058,.002),vec3(1.,.43,.003),pad);
+        light=mix(light,vec3(1.,.89,.025),rim);
+        light+=vec3(.42,.27,.002)*glow+vec3(.3,.68,.78)*face;
+        gl_FragColor=vec4(light,gain*alpha);
+        #include <colorspace_fragment>
+      }`
+  }));
+  return mesh;
+}
+
+// All wake particles share a single draw. The first set skims the guardrails,
+// the second bursts radially from the ship on a ring hit or a lost shield.
+function wake() {
+  const uniforms={
+    travel:{value:0},heat:{value:0},impact:{value:0},loss:{value:0},pilot:{value:0},
+  };
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms,
+    vertexShader:`
+      uniform float travel,heat,impact,loss,pilot;
+      varying vec4 tint;
+      varying float along;
+      void main(){
+        float id=float(gl_InstanceID);
+        float a=fract(id*.618034);
+        float b=fract(id*.414214+.3);
+        float c=fract(id*.73205+.2);
+        vec3 pos;
+        along=uv.y;
+        if(id<62.){
+          float side=mod(id,2.)*2.-1.;
+          float distanceZ=mod(id*23.47-travel,64.);
+          pos=vec3(side*(8.85+2.4*b),.25+a*8.,13.-distanceZ);
+          pos.y-=position.x*side*(.024+.045*heat);
+          pos.z+=position.y*(1.8+4.*c+6.*heat);
+          tint=vec4(mix(vec3(1.,.62,.4),vec3(.3,.87,1.),max(b,heat)),(.32+heat*.45)*(1.-smoothstep(22.,55.,distanceZ)));
+        }else{
+          float age=1.-impact;
+          float angle=a*6.283185;
+          vec2 n=vec2(cos(angle),sin(angle));
+          float dist=1.25+age*(3.+7.*b);
+          vec2 tail=n*(dist+position.y*(.25+.88*c))+vec2(n.y,-n.x)*position.x*(.016+b*.06);
+          pos=vec3(pilot+tail.x,1.28+tail.y*.66,age*(.6+5.*c));
+          tint=vec4(mix(vec3(1.,.74,.16),vec3(1.,.042,.19),loss),impact);
+        }
+        gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+      }
+    `,
+    fragmentShader:`
+      varying vec4 tint;
+      varying float along;
+      void main(){
+        gl_FragColor=vec4(tint.rgb,tint.a*(1.-abs(along-.5)*1.8));
+        #include <colorspace_fragment>
+      }`
+  }),132);
+  mesh.frustumCulled=false;
+  return {mesh,uniforms};
+}
+
 export async function makeEngine(canvas:HTMLCanvasElement,film=false){
   const texture=await new T.TextureLoader().loadAsync("/dusk.webp");
   texture.colorSpace=T.SRGBColorSpace;
@@ -88,23 +174,15 @@ export async function makeEngine(canvas:HTMLCanvasElement,film=false){
   const road=highway(film);
   scene.add(road.ground);
   const city=buildCity();city.add(road.section);
+  road.bind(city);
   const sections=[city,city.clone(),city.clone()];
   scene.add(...sections);
   const flare=softLight();
   const fleet=colors.map((_,i)=>machine(i,flare));
   fleet.forEach(f=>scene.add(f.hull,f.shadow,f.sheen));
-  const gate=new T.Group();
-  const hoop=new T.Mesh(new T.TorusGeometry(2.48,.093,8,56),new T.MeshBasicMaterial({color:0xfff942}));
-  const ring=new T.Mesh(new T.TorusGeometry(2.65,.17,8,56,Math.PI*.2),new T.MeshBasicMaterial({color:0xff8622}));
-  gate.add(hoop);
-  for(let i=0;i<6;i++){
-    const part=ring.clone();part.rotation.z=i*tau/6;
-    gate.add(part);
-    const halo=light(gate,flare,0xffb606,2.8,3,.68);
-    halo.position.set(2.48*cos(part.rotation.z),2.48*sin(part.rotation.z),0);
-  }
-  const gates=[gate,gate.clone(),gate.clone(),gate.clone()];
-  scene.add(...gates);
+  const gates=Array.from({length:4},makeGate);
+  const effects=wake();
+  scene.add(...gates,effects.mesh);
   const skyglow=light(scene,flare,0xff6529,58,25,.36);
   skyglow.position.set(0,2,-66);
   const speed=new T.Group();
@@ -133,10 +211,13 @@ export async function makeEngine(canvas:HTMLCanvasElement,film=false){
     // Wrap behind the near plane, where a cut can never be seen.
     sections.forEach((s,i)=>s.position.z=(travel+216)%240+24-i*240);
     road.advance(travel);
-    speed.children.forEach((piece,i)=>piece.position.z=11-(i*23.17+3000-((travel*1.5)%60))%60);
+    if(speed.visible)speed.children.forEach((piece,i)=>piece.position.z=11-(i*23.17+3000-((travel*1.5)%60))%60);
     renderer.render(scene,camera);
   }
   function intro(t:number,selected:number,center=.689){
+    speed.visible=true;
+    effects.mesh.visible=false;
+    road.lane();
     const phase=t*tau/12;
     // Five fixed racing lines, with periodic overtakes. All timing, including
     // the camera, closes after two lengths of the city in the opening film.
@@ -150,6 +231,7 @@ export async function makeEngine(canvas:HTMLCanvasElement,film=false){
     const pitch=-Math.atan2(height-1.12,camera.position.z)+.038;
     for(let n=0;n<5;n++){
       const i=(n+selected)%5;
+      fleet[i].hull.visible=fleet[i].shadow.visible=fleet[i].sheen.visible=true;
       const lane=[0,-4.4,4.4,-7.7,7.7][n];
       const z=n===0 ? 0 : -[0,11,12,18,22][n]+[0,8,9,11,12][n]*sin(phase*2+n*1.84);
       const x=n===0 ? focalX : lane+.94*sin(phase*2+n*2.1);
@@ -157,20 +239,57 @@ export async function makeEngine(canvas:HTMLCanvasElement,film=false){
     }
     project(t,t*40,center,54+3*sin(phase*2),.068*cos(phase*2+.6),pitch,yaw);
   }
-  function race(t:number,selected:number,x:number,bank:number,flash:number,gateX:(i:number)=>number){
-    const narrow=camera.aspect<.92;
-    camera.position.set(x*.86,4.35,narrow?13.8:9);
-    const k=Math.floor(t);
+  function race(progress:number,selected:number,x:number,bank:number,flash:number,boost:number,damage:number,gateX:(i:number)=>number,reduce=false){
+    // 64 m gates, from 89 m/s to 183 m/s. Everything in this scene is tied
+    // to simulation distance, including the effects, so a pause freezes it.
+    const narrow=Math.min(1,Math.max(0,(1.06-camera.aspect)*1.95));
+    const k=Math.floor(progress),fraction=progress-k;
+    const travel=progress*64;
+    const t=progress*.67;
+    const turn=reduce?0:(.119*sin(progress*.415)+.045*sin(progress*.82))*(1-.57*narrow);
+    const pulse=Math.max(flash,damage);
+    const kick=reduce?0:damage;
+    const surge=reduce?0:boost;
+    const thrust=reduce?0:flash;
+    const fov=59+narrow*12+surge*6.8+thrust*2.6;
+    const sway=kick*sin(progress*62);
+    const yaw=-x*.011-turn*.1;
+    const roll=reduce?0:bank*(.084-.035*narrow)-turn*.47+sway*.052;
+    camera.position.set(x*.875+sway*.16,4.1+1.45*narrow-.34*surge+.13*kick*cos(progress*54),8.8+5.9*narrow+.23*surge);
+    const nextX=gateX(k);
+    road.lane(turn,surge,nextX,-(1-fraction)*64);
+    speed.visible=false;
+    effects.mesh.visible=!reduce;
+    effects.uniforms.travel.value=travel*1.3%64;
+    effects.uniforms.heat.value=surge;
+    effects.uniforms.impact.value=pulse;
+    effects.uniforms.loss.value=damage>flash?1:0;
+    effects.uniforms.pilot.value=x;
     gates.forEach((g,i)=>{
-      g.visible=k+i<24;
-      g.position.set(gateX(k+i),1.4,-(k+1+i-t)*48);
-      g.rotation.z=1.8*t+i;
+      // Let a crossed ring travel behind the craft rather than vanishing
+      // abruptly on contact. Misses still pass beside the craft.
+      const index=k+i-1;
+      const z=(fraction-i)*64;
+      g.visible=index>=0&&z<6&&z>-161;
+      if(!g.visible)return;
+      g.position.set((i===1?nextX:gateX(index))+road.offset(z),1.57,z);
+      g.material.uniforms.phase.value=reduce?0:(t*1.9+index)%tau;
+      g.material.uniforms.gain.value=Math.min(1,(z+161)/108,1-z/6);
     });
     for (let i=0;i<5;i++) {
-      if(i===selected)fleet[i].move(t,x,1.11+.09*sin(t*5),0,-bank*.15,-bank*.37,flash*1.7);
-      else fleet[i].move(t,(i%2?1:-1)*(6+i*.56),1+.11*sin(t+i),-44-i*24+sin(t*.7+i)*23,0,0,0);
+      const craft=fleet[i];
+      // Keep rivals far down the outer lanes, clear of the scoring path.
+      const rival=(i-selected+5)%5;
+      craft.hull.visible=craft.shadow.visible=craft.sheen.visible=rival<=2;
+      if(i===selected){
+        const lean=reduce ? .18 : .44;
+        craft.move(t,x,1.17+.05*sin(t*5),0,-bank*.16,-bank*lean+sway*.15,thrust*1.15+surge*1.8);
+      }else if(rival<=2){
+        const z=-77-rival*12+sin(t*.91+rival*4)*26;
+        craft.move(t,(rival===1?1:-1)*8.17+road.offset(z),1+.11*sin(t+i),z,0,0,0);
+      }
     }
-    project(t,t*48,.5,(narrow?70:57)+flash*6,bank*.042,-.18,-x*.012);
+    project(t,travel,.5,fov,roll,-.153+.025*narrow,yaw);
   }
   function dispose(){
     const resources=new Set<{dispose():void}>();

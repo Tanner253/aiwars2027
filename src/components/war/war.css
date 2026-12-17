@@ -35,7 +35,8 @@
 .play-options button svg { transform:skewX(10deg); }
 .play-options .race-now { flex:1.17; color:#080817; background:var(--accent); border-color:#fff27e; box-shadow:0 4px 0 #f89126,0 7px 0 #0c0926; }
 .game-now svg { color:#63f1ff; }
-.side-options { gap:18px; margin-top:clamp(19px,2.5vh,36px); text-shadow:0 2px 5px #000; }
+.side-options .boards-link { color:var(--accent); }
+.side-options { gap:clamp(9px,1vw,18px); margin-top:clamp(19px,2.5vh,36px); text-shadow:0 2px 5px #000; }
 .side-options button,.side-options a { padding-block:5px; gap:7px; font-weight:600; font-size:clamp(13px,1vw,17px); color:#f5f6ff; transition:color .18s; }
 .side-options button:hover,.side-options a:hover,.arc-source:hover,.to-board:hover { color:var(--accent); }
 .side-options i { width:1px;height:13px;background:#ffffff66; }
@@ -144,6 +145,11 @@
   .pilot-wipe {top:30%;height:21%;}
   .pilot-wipe i {left:39%;width:62%;}
   .pilot-wipe b {font-size:10vw;}
+}
+@media(max-width:399px), (min-width:741px) and (max-width:830px){
+  .side-options { gap:7px; }
+  .side-options a,.side-options button {font-size:12px;gap:4px;}
+  .side-options .guide svg {display:none}
 }
 @media(max-width:365px){.spec strong{font-size:10px}.racers{gap:4px}.side-options a,.side-options button{font-size:12px}.arcade{--pad:13px}.scene-tools button{width:29px;height:29px}}
 @media(min-aspect-ratio:21/10) and (min-width:900px){

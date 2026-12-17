@@ -15,6 +15,7 @@ artwork or marks are used anywhere.
 | Route | What's on it |
 | --- | --- |
 | `/` | Arcade, five pilots, live standings, combined odds of the rest of the field, next checkpoint and head-to-head comparison |
+| `/leaderboards/` | Global top 50, personal rank, daily and all-time bests for Overdrive and Scale Up |
 | `/aiwars/` | Burn cam, contract address, market cap / volume / price / liquidity / holders / % burnt, chart, fee-engine totals |
 | `/labs/` | Searchable and sortable table and cards for the five lab coins, with odds history and launch details |
 | `/models/` | Compare any two labs. Use `?a=openai&b=anthropic` to share an exact matchup |
@@ -22,9 +23,19 @@ artwork or marks are used anywhere.
 | `/fans/` | Fan Card: holder leaderboard with 5 tiers, 8 badges, wallet lookup |
 | `/credits/` | Where every live number comes from |
 
-On the homepage, choose a pilot and start a 24-second time trial. Steer with A/D, arrow keys or touch. Scale Up opens from the arcade menu or the navigation on other pages. It keeps existing high scores in the browser. Both games run locally. Scores never affect the real lab odds or coin activity.
+## Arcade
 
-The three.js scene in `src/components/war/` renders the ships, city and highway. The first pilot's attract loop uses a pre-rendered MP4, with a smaller portrait encode for phones. Choosing another pilot loads the 3D engine on demand. Time trials require WebGL 2. Still images and Scale Up remain available without WebGL. Use `/#coins` to open the coin gallery directly.
+Pick a pilot and start Overdrive on the homepage, or open `/#overdrive` directly. Steer with A/D, arrow keys, dragging or touch controls. Press M or use the speaker button for dynamic engine audio. The same course speeds up across nine stages. Rings award 100 points, or 150 at the center. The fifth consecutive hit triggers double points until the next miss. Three misses end the run. Scale Up awards two points for perfect drops and one for a partial landing. Three perfect drops in a row restore some width. Scores never affect lab odds or coin activity.
+
+Both games keep personal records locally. Players opt into global ranking by posting a public name after a run. The server issues a single-use ticket at the start and replays timestamped control changes or drop ticks when submitted. A run lasts up to nine minutes in Overdrive. Scale Up runs over 15 minutes or 2,000 drops are local only. There are no accounts. A random HTTP-only cookie identifies this browser for one year. Clearing the cookie loses access to the old entry. Ranked runs have replay and timing checks, but players can still use automation or multiple browsers.
+
+The leaderboard refreshes every five seconds while visible. Each browser has one daily and one all-time personal best per game. Days start at midnight UTC and earlier submissions win ties. Each best keeps the name used for that score. Players can remove their scores for a game from its leaderboard in the same browser.
+
+`/api/scores/` uses three dedicated MongoDB collections in `aiwars2027`. Give the arcade connection read, write and index creation privileges for `arcade_bests`, `arcade_runs` and `arcade_limits`. Run tickets and rate limits expire automatically. The stats endpoint remains read-only. If storage is unavailable, both games still play locally.
+
+Run the deterministic scoring tests on Node 22.14+ with `node --experimental-strip-types --test tests/arcade*.mjs`. The Arcade checks workflow also tests the production build against a disposable MongoDB. To run the integration suite locally, use an isolated `ARCADE_MONGODB_URI`, start the build at `127.0.0.1:3328` and run `node --test tests/rankings.mjs`.
+
+The three.js scene in `src/components/war/` renders the ships, city and highway. The first pilot's attract loop uses a pre-rendered MP4, with a smaller portrait encode for phones. Choosing another pilot loads the 3D engine on demand. Overdrive requires WebGL 2. Still images and Scale Up remain available without WebGL. Use `/#coins` to open the coin gallery directly.
 
 ## Data sources
 
@@ -43,6 +54,7 @@ The three.js scene in `src/components/war/` renders the ships, city and highway.
 | Variable | Where | Value |
 | --- | --- | --- |
 | `MONGODB_URI` | Vercel, Production | Connection string for the `aiwars2027` database |
+| `ARCADE_MONGODB_URI` | Server, optional | Dedicated arcade connection. Defaults to `MONGODB_URI`. |
 | `SOLANA_RPC_URL` | Vercel, optional | Helius URL. Falls back to the public RPC. |
 | `NEXT_PUBLIC_DEMO` | `.env.development.local` only | `1` shows fake numbers in `npm run dev`. Never set it in production. |
 

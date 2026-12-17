@@ -9,7 +9,7 @@ import { Wordmark } from "./Brand";
 import { useGame } from "./game/GameProvider";
 
 const links = [
-  ["/", "Arcade"], ["/labs/", "Labs"], ["/models/", "Compare"],
+  ["/", "Arcade"], ["/leaderboards/", "Leaderboards"], ["/labs/", "Labs"], ["/models/", "Compare"],
   ["/race/", "The Race"], ["/fans/", "Fan Card"],
 ];
 const norm = (p: string) => p.replace(/\/+$/, "") || "/";

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Pages are static. Only the read-only market and stats endpoints run on demand.
+// Pages are static. Market data, stats and arcade scores run on demand.
 const nextConfig: NextConfig = {
   trailingSlash: true,
   devIndicators: false,

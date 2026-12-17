@@ -1,25 +1,44 @@
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 
+// Hold a straight line through the contact point. Bend only the road ahead,
+// keeping steering and gate collisions in real, undistorted lane coordinates.
+const curve = `
+  uniform float turn;
+  float bend(float z) {
+    float d=max(-z-12.,0.);
+    return turn*d*d/(d+108.);
+  }
+`;
+
 // A planar reflection of the traffic and buildings, scattered in the direction
 // of the road by a fine etched surface. All markings are in track coordinates.
 const wet = {
   name:"Guideway",
-  uniforms: {color:{value:null}, textureMatrix:{value:null},tDiffuse:{value:null},travel:{value:0}},
+  uniforms: {
+    color:{value:null},textureMatrix:{value:null},tDiffuse:{value:null},travel:{value:0},
+    turn:{value:0},drive:{value:0},target:{value:new T.Vector2()},race:{value:0},
+  },
   vertexShader:`
+    ${curve}
     uniform mat4 textureMatrix;
     varying vec4 reflection;
     varying vec3 world;
     void main(){
       world=(modelMatrix*vec4(position,1.)).xyz;
-      reflection=textureMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      vec4 pt=vec4(position,1.);
+      pt.x+=bend(world.z);
+      reflection=textureMatrix*pt;
+      gl_Position=projectionMatrix*modelViewMatrix*pt;
     }`,
   fragmentShader:`
     varying vec4 reflection;
     varying vec3 world;
     uniform sampler2D tDiffuse;
     uniform float travel;
+    uniform float drive;
+    uniform float race;
+    uniform vec2 target;
     float hash(vec2 p){
       vec3 q=fract(vec3(p.xyx)*.1031);
       q+=dot(q,q.yzx+33.33);
@@ -56,6 +75,15 @@ const wet = {
       base+=side*bar(x-10.4,.13);
       base+=vec3(.74,.75,1.)*bar(x-9.52,.52)*step(.55,fract((p.y-x)*.50))*.55;
       base+=orange*exp(-x*x*.074)*.6*smoothstep(5.,60.,-world.z);
+      if(race>.5) {
+        // Three luminous road chevrons lead up to the actual scoring plane.
+        vec2 aim=vec2(abs(world.x-target.x),world.z-target.y);
+        float arrow=aim.y-aim.x*1.65;
+        float teeth=bar(mod(arrow,3.8)-1.9,.68);
+        float beam=(1.-smoothstep(1.38,1.53,aim.x))*step(.1,arrow)*step(arrow,11.);
+        base+=vec3(1.,.62,.035)*(teeth*beam*.95+exp(-aim.x*aim.x*.48-abs(aim.y)*.12)*.75);
+        base+=vec3(.04,.88,1.)*drive*(.6*bar(x-8.8,.32)+.34*exp(-abs(x-8.8)*.9));
+      }
       base=mix(base,vec3(.36,.13,.27),fade*.85);
       gl_FragColor=vec4(base,1.);
       #include <colorspace_fragment>
@@ -63,7 +91,7 @@ const wet = {
 };
 
 export function highway(highRes:boolean) {
-  const ground=new Reflector(new T.PlaneGeometry(22,360),{
+  const ground=new Reflector(new T.PlaneGeometry(22,360,1,72),{
     textureWidth:highRes?960:480,textureHeight:highRes?540:270,shader:wet,multisample:0
   });
   ground.rotation.x=-Math.PI/2;
@@ -72,6 +100,11 @@ export function highway(highRes:boolean) {
   const section=new T.Group();
   const pieces:{transform:T.Matrix4;color:T.Color}[]=[];
   const stamp=(color:string,x:number,y:number,z:number,w:number,h:number,l:number,roll=0)=>{
+    if(l>8){
+      const count=Math.ceil(l/8);
+      for(let i=0;i<count;i++) stamp(color,x,y,z-l/2+(i+.5)*l/count,w,h,l/count,roll);
+      return;
+    }
     const m=new T.Matrix4().makeRotationZ(roll);
     m.scale(new T.Vector3(w,h,l));m.setPosition(x,y,z);
     pieces.push({transform:m,color:new T.Color(color)});
@@ -114,5 +147,34 @@ export function highway(highRes:boolean) {
   const beams=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),pieces.length);
   pieces.forEach(({transform,color},i)=>{beams.setColorAt(i,color);beams.setMatrixAt(i,transform)});
   section.add(beams);
-  return {ground,section,advance:(distance:number)=>{data.travel.value=distance}};
+  // All city meshes and the crash barriers share a world-space curve. Apply
+  // after instancing so the lamps, supports and billboards travel together.
+  function bind(city:T.Group) {
+    const projection=T.ShaderChunk.project_vertex.replace("mvPosition = modelViewMatrix", `
+      mvPosition.x += bend((modelMatrix*mvPosition).z);
+      mvPosition = modelViewMatrix`);
+    city.traverse(o=>{
+      if(!(o instanceof T.Mesh))return;
+      const material=o.material as T.MeshBasicMaterial;
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.turn=data.turn;
+        shader.vertexShader=curve+shader.vertexShader.replace("#include <project_vertex>",projection);
+      };
+    });
+  }
+  function advance(distance:number) {
+    // Keep the fragment shader's texture coordinates precise during long runs.
+    data.travel.value=distance%9600;
+  }
+  function lane(turn=0,drive=0,x=0,z=0) {
+    data.turn.value=turn;
+    data.race.value=z<0?1:0;
+    data.drive.value=drive;
+    data.target.value.set(x,z);
+  }
+  function offset(z:number) {
+    const d=Math.max(-z-12,0);
+    return data.turn.value*d*d/(d+108);
+  }
+  return {ground,section,advance,bind,lane,offset};
 }

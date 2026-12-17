@@ -19,7 +19,7 @@ import { createAudio } from "../war/audio";
 import "../war/war.css";
 
 const guide = [
-  {Icon:Flag,title:"Race the clock",body:"Pick a lab’s machine, then steer through as many gold rings as you can in 24 seconds. Hit the center for bonus points. In Scale Up, stack servers and try to beat your best tower."},
+  {Icon:Flag,title:"Top the arcade leaderboards",body:"In Overdrive, fly through five rings in a row for double points. Your third miss ends the race. In Scale Up, land perfect drops to grow your tower. Post your score with an arcade name after either game."},
   {Icon:Trophy,title:"Pick the top two",body:"The real competition is decided by the Text Arena leaderboard. Polymarket prices track the next of "+EVENTS.length+" checkpoints. Pick your finalists for December 31, 2027. Arcade scores have no effect on the real results."},
   {Icon:Flame,title:"Follow the six coins",body:"Each lab has a Solana memecoin. Once they launch, a share of creator fees from the five lab coins and the main coin will fund $"+SITE.ticker+" burns."},
 ];
@@ -46,12 +46,24 @@ export default function Hero() {
     drive(true);
   }
   useEffect(()=>{
-    const sync=()=>showGallery(location.hash==="#coins");
+    const sync=()=>{
+      showGallery(location.hash==="#coins");
+      if(location.hash==="#overdrive"){
+        history.replaceState(history.state,"",location.pathname+location.search);
+        drive(true);
+      }
+    };
     sync();
     rack.current=createAudio();
     window.addEventListener("hashchange",sync);
     return ()=>{rack.current?.dispose();window.removeEventListener("hashchange",sync)};
   },[]);
+  useEffect(()=>{
+    if(racing && game.view==="open")game.setView("mini");
+  },[racing,game.view,game.setView]);
+  useEffect(()=>{
+    if(audio)rack.current?.pause(!racing && paused===true);
+  },[audio,racing,paused]);
   function closeGallery(){
     showGallery(false);
     if(location.hash==="#coins")history.replaceState(null,"",location.pathname+location.search);
@@ -63,13 +75,19 @@ export default function Hero() {
   }
   function toggle(){
     if(audio)rack.current?.disable();
-    else {rack.current?.enable();rack.current?.play("select");}
+    else if(rack.current?.enable())rack.current.play("select");
+    else return;
     sound(!audio);
+  }
+  function exitRace(){
+    rack.current?.disable();
+    sound(false);
+    drive(false);
   }
   const play=(event:Parameters<ReturnType<typeof createAudio>["play"]>[0])=>rack.current?.play(event);
   return (
     <section className="arcade" data-still={still} style={{"--team":colors[pilot]} as CSSProperties}>
-      <Circuit pilot={pilot} racing={racing} reduce={reduced} play={play} exit={()=>drive(false)} scaleUp={game.toggle}
+      <Circuit pilot={pilot} racing={racing} reduce={reduced} audio={{enabled:audio,rack,toggle}} exit={exitRace} scaleUp={game.toggle}
         stopped={still||gallery||guideOpen||game.view==="open"} />
       {swaps>0&&!still&&<div key={swaps} aria-hidden="true" className="pilot-wipe">
         <i style={{backgroundPosition:pilot*25+"% 50%"}}/>
@@ -87,7 +105,9 @@ export default function Hero() {
             </button>
           </div>
           <div className="side-options">
-            <Link href="/race/?view=pickem"><Crosshair size={17}/>Make your picks</Link>
+            <Link className="boards-link" href="/leaderboards/"><Trophy size={17}/>Leaderboards</Link>
+            <i/>
+            <Link href="/race/?view=pickem"><Crosshair size={17}/>Pick’em</Link>
             <i/>
             <button className="guide" type="button" onClick={()=>setGuideOpen(true)}><CircleHelp size={17}/>How it works</button>
           </div>
