@@ -61,6 +61,33 @@
 .duel-plot input { opacity: 0; cursor: crosshair; }
 .duel-crosshair { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #ffffff65; }
 .duel-marker { position: absolute; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #111; transform: translate(-50%,-50%); }
+@keyframes odds-sweep {
+  from { clip-path: inset(-5px 100% -5px -5px); }
+  to { clip-path: inset(-5px); }
+}
+@keyframes odds-beacon {
+  from { transform: scale(.7); opacity: .85; }
+  to { transform: scale(3.8); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duel-plot .duel-reveal { animation: odds-sweep .75s cubic-bezier(.25,.8,.3,1); }
+  .duel-plot:focus-within svg, .duel-plot:hover svg { animation: none; }
+  .duel-marker::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .duel-reveal ~ .duel-marker::before { animation: odds-beacon 1.5s .62s 2 ease-out; }
+  .duel-plot:focus-within .duel-marker, .duel-plot:hover .duel-marker { box-shadow: 0 0 13px currentColor; }
+  .duel-range button { transition: background-color .2s, color .2s; }
+  .duel-picker:hover { transform: translateY(-2px); }
+  .duel-picker { transition: transform .2s, background .2s, border-color .2s; }
+  .duel-table thead .btn svg { transition: transform .35s; }
+  .duel-table thead .btn:hover svg { transform: rotate(180deg); }
+}
 .duel-gridline, .duel-axis { position: absolute; width: 100%; font: 11px var(--font-mono); color: var(--color-fog); }
 .duel-gridline { height: 1px; background: #ffffff12; }
 .duel-gridline span { position: absolute; right: calc(100% + 12px); transform: translateY(-50%); }

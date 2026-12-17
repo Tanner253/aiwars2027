@@ -9,6 +9,7 @@ import { EVENTS } from "@/config/race";
 import { SITE } from "@/config/site";
 import { Stripes } from "../Brand";
 import Modal from "../Modal";
+import Medallion from "../arena/Medallion";
 
 const guide = [
   { Icon: Flag, title: "Follow the standings", body: `Polymarket prices show each lab’s chance of holding the #1 spot at the next checkpoint. Text Arena scores decide the result at noon ET. There are ${EVENTS.length} checkpoints in the race.` },
@@ -23,6 +24,7 @@ export default function Hero() {
       <div className="race-hero-art">
         <Image src="/duel.webp" alt="" fill preload unoptimized />
       </div>
+      <Medallion />
       <div className="wrap">
         <div className="eyebrow section-tag"><Stripes />The on-chain AI race</div>
         <h1 className="font-display">AI Wars <span>2027</span></h1>

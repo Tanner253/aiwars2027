@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fmtOdds } from "@/lib/format";
 import type { TeamRow } from "@/lib/market-context";
 import { useTrends } from "@/components/Trends";
@@ -16,8 +16,21 @@ const stamp = (seconds: number, mode: "day" | "hour" | "full") =>
 
 export default function OddsChart({ labs }: { labs: [TeamRow, TeamRow] }) {
   const history = useTrends();
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
   const [days, setDays] = useState(7);
   const [cursor, setCursor] = useState<number | null>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setSeen(true);
+        observer.disconnect();
+      }
+    }, { threshold: .25 });
+    observer.observe(panel.current!);
+    return () => observer.disconnect();
+  }, []);
   const data = labs.map(lab => history[lab.id] ?? []);
   const end = Math.max(...data.map(points => points.at(-1)?.[0] ?? 0));
   const start = end - days * day;
@@ -37,7 +50,7 @@ export default function OddsChart({ labs }: { labs: [TeamRow, TeamRow] }) {
   ), undefined));
 
   return (
-    <section aria-labelledby="odds-chart" className="panel duel-history">
+    <section ref={panel} aria-labelledby="odds-chart" className="panel duel-history">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id="odds-chart" className="font-display">Odds history</h2>
         <div className="duel-range" role="group" aria-label="Chart period">
@@ -69,18 +82,32 @@ export default function OddsChart({ labs }: { labs: [TeamRow, TeamRow] }) {
               </div>
             ))}
             <svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img"
+              key={`${labs[0].id}-${labs[1].id}-${days}`} className={seen ? "duel-reveal" : undefined}
               aria-label={`${days}-day win odds for ${labs[0].name} (solid line) and ${labs[1].name} (dashed line)`}>
-              {series.map((points, i) => points.length > 1 && (
-                <polyline key={labs[i].id} fill="none" stroke={labs[i].stripe}
-                  strokeWidth="2.5" strokeDasharray={i ? "8 5" : undefined}
-                  strokeLinejoin="round" vectorEffect="non-scaling-stroke"
-                  points={points.map(([t,p]) => `${x(t)*1000},${y(p)*220}`).join(" ")} />
-              ))}
+              {series.map((points, i) => {
+                if (points.length < 2) return null;
+                const coords = points.map(([t,p]) => `${x(t)*1000},${y(p)*220}`).join(" ");
+                const first = x(points[0][0])*1000, last = x(points[points.length-1][0])*1000;
+                return (
+                  <g key={labs[i].id}>
+                    <defs>
+                      <linearGradient id={`${id}-fill-${i}`} x1="0" x2="0" y1="0" y2="1">
+                        <stop stopColor={labs[i].stripe} stopOpacity=".14"/>
+                        <stop offset="1" stopColor={labs[i].stripe} stopOpacity="0"/>
+                      </linearGradient>
+                    </defs>
+                    <polygon points={`${first},220 ${coords} ${last},220`} fill={`url(#${id}-fill-${i})`} />
+                    <polyline fill="none" stroke={labs[i].stripe}
+                      strokeWidth="2.5" strokeDasharray={i ? "8 5" : undefined}
+                      strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={coords} />
+                  </g>
+                );
+              })}
             </svg>
             <i className="duel-crosshair" style={{left: `${100*x(at)}%`}} />
             {selected.map((point,i) => point && (
               <i key={labs[i].id} className="duel-marker" style={{
-                left: `${100*x(point[0])}%`, top: `${100*y(point[1])}%`, background: labs[i].stripe,
+                left: `${100*x(point[0])}%`, top: `${100*y(point[1])}%`, color: labs[i].stripe, background: "currentColor",
               }} />
             ))}
             <input type="range" aria-label="Explore both labs’ odds" min={0} max={times.length-1}

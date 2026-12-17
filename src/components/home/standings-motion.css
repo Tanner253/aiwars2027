@@ -1,0 +1,93 @@
+/* Light the selected lab's lane without changing rank or column positions. */
+.standings .entry {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  --glow: color-mix(in srgb, var(--team-light) 32%, transparent);
+}
+.standings .entry::before, .standings .entry::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+}
+.standings .entry::before {
+  inset: 0;
+  background:
+    linear-gradient(var(--team-light),var(--team-light)) left center / 3px 65% no-repeat,
+    radial-gradient(ellipse 45% 170% at 4% 45%, color-mix(in srgb,var(--team-light) 13%,transparent), transparent),
+    linear-gradient(110deg, transparent 62%,color-mix(in srgb,var(--team-light) 6%,transparent));
+  transition: opacity .22s ease-out;
+}
+.standings .entry:is(:hover,:focus-visible)::before { opacity: 1; }
+.standings .entry:is(:hover,:focus-visible) .pos,
+.standings .entry:is(:hover,:focus-visible) .row-arrow { color: var(--team-light); }
+.standings .entry:is(:hover,:focus-visible) .track { box-shadow: 0 0 12px var(--glow); }
+.standings .entry .lab-cell > span:first-child { position: relative; }
+.standings .entry:is(:hover,:focus-visible) .lab-cell > span:first-child { filter: drop-shadow(0 0 8px var(--glow)); }
+
+/* New market values settle into their own slots. */
+@keyframes rank-arrive {
+  from { transform: translate3d(-14px,4px,0); opacity: .45; }
+}
+@keyframes rank-readout {
+  from { transform: perspective(105px) translateY(6px) rotateX(-28deg); opacity: .5; }
+}
+@keyframes rank-meter {
+  from { transform: scaleX(0); }
+}
+@keyframes rank-slipstream {
+  0% { transform: translateX(-105%) skewX(-36deg); opacity: 0; }
+  18% { opacity: .5; }
+  100% { transform: translateX(400%) skewX(-36deg); opacity: 0; }
+}
+@keyframes rank-reflection {
+  0% { transform: translateX(-85%) skewX(-30deg); opacity: 0; }
+  34% { opacity: .58; }
+  100% { transform: translateX(85%) skewX(-30deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .standings [data-arrived] .entry {
+    animation: rank-arrive .48s cubic-bezier(.12,.75,.18,1) var(--row-delay) backwards;
+  }
+  .standings [data-arrived] .track span {
+    animation: rank-meter .95s cubic-bezier(.16,.8,.18,1) var(--row-delay) backwards;
+    transform-origin: left;
+  }
+  .standings [data-arrived] :is(.move-cell,.probability strong) {
+    animation: rank-readout .34s ease-out var(--row-delay) backwards;
+  }
+  .standings .col-labels button svg { transition: rotate .25s; }
+  .standings .track { transition: box-shadow .24s; }
+  .standings .entry .lab-cell > span:first-child {
+    overflow: hidden;
+    transition: transform .42s cubic-bezier(.16,.8,.18,1), filter .3s;
+  }
+  .standings .entry:is(:hover,:focus-visible) .lab-cell > span:first-child {
+    transform: perspective(130px) rotateY(-22deg) rotateX(8deg) rotateZ(-5deg) scale(1.1);
+  }
+  .standings .entry:is(:hover,:focus-visible) .lab-cell > span:first-child::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent 28%, #fff 47%, transparent 55%, #fff9 57%, transparent 61%);
+    animation: rank-reflection .62s ease-out;
+  }
+  .standings .entry::after {
+    width: 29%;
+    height: 100%;
+    left: 0;
+    top: 0;
+    background:
+      linear-gradient(90deg, transparent, var(--team-light)) 100% 12% / 92% 1px no-repeat,
+      linear-gradient(90deg, transparent, var(--team-light)) 65% 19% / 34% 1px no-repeat,
+      linear-gradient(90deg, transparent, var(--team-light)) 50% 88% / 58% 1px no-repeat;
+  }
+  .standings .entry:is(:hover,:focus-visible)::after { animation: rank-slipstream .74s cubic-bezier(.2,.45,.36,1); }
+  .standings .entry:focus-visible .row-arrow { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .standings .entry:hover .row-arrow { transform: none; }
+}

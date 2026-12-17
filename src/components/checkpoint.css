@@ -14,7 +14,37 @@
 .checkpoint p span { padding: 0 3px; }
 .checkpoint-clock { display: flex; justify-content: space-between; gap: 6px; margin-top: 23px; }
 .checkpoint-clock div { min-width: 17%; position: relative; text-align: center; }
-.checkpoint-clock strong { display: block; font-size: clamp(30px, 10cqi, 43px); font-weight: 610; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.checkpoint-clock strong { display: flex; justify-content: center; font-size: clamp(30px, 10cqi, 43px); font-weight: 610; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock-wheel {
+  position: relative;
+  width: .62em;
+  height: 1em;
+  overflow: hidden;
+  perspective: 5em;
+}
+.clock-wheel > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: center center -.64em;
+  backface-visibility: hidden;
+}
+.wheel-out { visibility: hidden; }
+.wheel-out::before { content: attr(data-digit); }
+
+/* Adjacent faces of a rolling drum. The top and bottom edges meet on the
+   same radius so the transition stays continuous through the turn. */
+@keyframes clock-turn-in {
+  0% { transform: rotateX(-76deg); color: #848389; }
+  100% { transform: rotateX(0); }
+}
+@keyframes clock-turn-out {
+  0% { visibility: visible; transform: rotateX(0); }
+  100% { visibility: visible; transform: rotateX(76deg); color: #787780; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clock-wheel.rolling > span { animation: clock-turn-in .36s cubic-bezier(.38,.02,.13,1); }
+  .clock-wheel.rolling .wheel-out { animation-name: clock-turn-out; }
+}
 .checkpoint-clock div:not(:last-child)::after {
   content: ":"; font: 500 clamp(22px, 7cqi, 30px)/1 var(--font-mono);
   position: absolute; top: .08em; right: calc(-5.4cqi - .3em); color: var(--accent);

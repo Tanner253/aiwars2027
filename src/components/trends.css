@@ -1,0 +1,39 @@
+.trend .trace-point { filter: drop-shadow(0 0 3px currentColor); }
+.trend .trace-halo, .trend .trace-runner { opacity: 0; }
+.trend.large-trend svg { touch-action: pan-y pinch-zoom; }
+.large-trend input:focus { display: block; width: 100%; accent-color: var(--accent); margin: 12px 0; }
+
+/* Trace the actual plotted samples. pathLength normalizes each line to 1. */
+@keyframes trace-course {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+@keyframes trace-paint {
+  from { opacity: 0; }
+}
+@keyframes trace-run {
+  0% { opacity: 0; stroke-dashoffset: .07; }
+  14% { opacity: 1; }
+  88% { opacity: .92; }
+  100% { opacity: 0; stroke-dashoffset: -1; }
+}
+@keyframes trace-ripple {
+  0% { transform: scale(.85); opacity: .66; }
+  75%, 100% { transform: scale(2.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trend .trace-line { animation: trace-course .88s cubic-bezier(.21,.62,.31,1) var(--row-delay,0ms) backwards; }
+  .trend .trace-fill { animation: trace-paint .64s ease-out calc(var(--row-delay,0ms) + .28s) backwards; }
+  .trend .trace-point { animation: trace-paint .18s ease-out calc(var(--row-delay,0ms) + .65s) backwards; }
+  .trend .trace-halo {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: trace-ripple 1.8s ease-out calc(var(--row-delay,0ms) + .77s) 2;
+  }
+  :is(button:hover, button:focus-visible) .trend .trace-runner {
+    stroke-dasharray: .042 1.13;
+    filter: brightness(1.85) drop-shadow(0 0 2px currentColor);
+    animation: trace-run .95s ease-in-out;
+  }
+  .large-trend:is(:hover,:focus-within) :is(.trace-point,.trace-line,.trace-fill) { animation: none; }
+}

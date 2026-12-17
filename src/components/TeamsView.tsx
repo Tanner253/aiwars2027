@@ -78,6 +78,19 @@ export default function TeamsView() {
       if (v === "table" || v === "cards") setView(v);
     } catch {}
   }, []);
+  // Gallery links land on the same detail view as selecting a standings row.
+  useEffect(() => {
+    const readHash = () => select(window.location.hash.slice(1));
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, []);
+  function closeDetails() {
+    if (window.location.hash === "#" + selected) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    select("");
+  }
   function show(v: "table" | "cards") {
     setView(v);
     try { localStorage.setItem(VIEW_KEY, v); } catch {}
@@ -163,7 +176,7 @@ export default function TeamsView() {
         </p>
 
       </div>
-      {current && <LabDetails lab={current} history={history} close={() => select("")} />}
+      {current && <LabDetails lab={current} history={history} close={closeDetails} />}
     </>
   );
 }

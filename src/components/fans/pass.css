@@ -1,0 +1,289 @@
+.fan-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 42px clamp(26px, 4.2vw, 72px) 14px;
+  background:
+    repeating-linear-gradient(-58deg, transparent 0 7px, #ffffff08 7px 8px),
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--pass) 24%, #111215), #0e0f11 74%);
+}
+.fan-inspect {
+  display: block;
+  width: min(100%, 416px);
+  border-radius: 14px;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+}
+.fan-lens, .fan-tilt, .fan-turn {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.88;
+  position: relative;
+  border-radius: 4% / 7%;
+  pointer-events: none;
+}
+.fan-lens { perspective: 1120px; }
+.fan-tilt, .fan-turn { transform-style: preserve-3d; }
+.fan-tilt {
+  --tx: .3;
+  --ty: -.35;
+  --hot-x: calc(50% + var(--tx) * 49%);
+  --hot-y: calc(50% + var(--ty) * 48%);
+  --holo: repeating-linear-gradient(112deg, #75d4ff, #ee86ca 14%, #ffee71 22%, #9ef9ff 32%, #bf97ff 41%, #75d4ff 50%);
+  --spectrum: linear-gradient(116deg, #ff8c64 10%, #ffffa5, #61f9d4, #77b5ff, #ff8bca, #fff5a2, #ffbb86 90%);
+  --glow: radial-gradient(ellipse 56% 86% at var(--hot-x) var(--hot-y), #ffffffad, #ffffff29 38%, transparent 84%);
+  transform: rotateX(calc(var(--ty) * -16deg)) rotateY(calc(var(--tx) * 19deg)) rotateZ(-5deg);
+  transition: scale .36s ease;
+}
+.fan-tilt::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, #000 40%, transparent 78%);
+  opacity: .75;
+  transform: translate3d(calc(var(--tx) * -10px), calc(14px - var(--ty) * 12px), -40px);
+}
+.fan-turn {
+  transition: transform .74s cubic-bezier(.3,.09,.17,1.15);
+  font: 700 min(2.6cqw, 11px)/1.45 var(--ff-mono), monospace;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+.fan-inspect[data-back=true] .fan-turn { transform: rotateY(180deg); }
+.pass-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px #b5b5b5, 0 2px #606068, 0 3px #25262a,
+    inset 0 0 0 1px #ffffff7a, inset 0 2px 1px #ffffff45, inset 0 -2px 2px #0003;
+}
+.fan-pass {
+  display: grid;
+  grid-template-columns: 1fr 16%;
+  transform: translateZ(1.4px);
+  color: #0f1013;
+  background:
+    radial-gradient(ellipse 28% 70% at 22% 12%, #fff4, transparent),
+    linear-gradient(110deg, #fff3, #fff0 17%, #36131914 48%, #fff1 78%, #fff4),
+    var(--pass);
+}
+.pass-foil,
+.pass-foil::before,
+.pass-foil::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
+}
+.pass-foil {
+  z-index: -1;
+  background:
+    var(--glow),
+    repeating-linear-gradient(55deg, #ffffff30 0 1px, #0001 1px 2px, transparent 2px 4px),
+    var(--spectrum) calc(40% + var(--tx) * 55%) center / 215% 100%;
+  mix-blend-mode: color-dodge;
+  opacity: .5;
+  mask-image: linear-gradient(108deg, #0009, transparent 27%, #0002 43%, #000 67%, #0005);
+}
+.pass-foil::before {
+  background: repeating-radial-gradient(ellipse at 120% 46%, #0007 0 .8px, #fff 1.1px 1.8px, transparent 2.1px 4px);
+  opacity: .35;
+}
+.pass-foil::after {
+  background: radial-gradient(circle, #fff 0 .58px, transparent 1px) 0 0 / 4px 4px;
+  mask-image: var(--glow);
+}
+.pass-front, .pass-stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.pass-front {
+  isolation: isolate;
+  padding: 5.8% 7.5% 5%;
+}
+.pass-front::before, .pass-front::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+}
+.pass-front::before {
+  background:
+    linear-gradient(115deg, #ffffff54, transparent 32%, transparent 59%, #ffffff15),
+    repeating-linear-gradient(115deg, transparent 0 7.5%, #1112151f 7.6% 12%);
+  mask-image: linear-gradient(105deg, #000 4%, transparent 32%, transparent 43%, #000 90%);
+}
+.pass-front::after {
+  background: repeating-conic-gradient(#111215 0 25%, transparent 0 50%) 0 0 / 12% 19%;
+  mask-image: radial-gradient(90% 98% at 100% 0, #000, transparent 64%);
+  opacity: .86;
+}
+.pass-title::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--holo) calc(50% + var(--tx) * 65%) 50% / 180% 100%;
+  mask-image: radial-gradient(ellipse 60% 80% at var(--hot-x) var(--hot-y), #000, transparent 85%);
+  opacity: .34;
+  mix-blend-mode: multiply;
+}
+.pass-brand, .pass-footer, .pass-meter { display: flex; align-items: center; }
+.pass-brand {
+  gap: .55em;
+  font-size: 1.28em;
+  font-weight: 800;
+  letter-spacing: -.015em;
+  font-family: var(--ff-sans), sans-serif;
+}
+.pass-brand svg { color: currentColor; height: 1.4em; width: auto; }
+.pass-footer { justify-content: space-between; font-size: 1.06em; }
+.pass-meter { gap: .28em; transform: skewX(-20deg); }
+.pass-meter i { height: 1em; width: .67em; background: #11121530; }
+.pass-meter i[data-lit=true] { background: currentColor; }
+.pass-tier { display: block; margin-bottom: .65em; }
+.pass-name {
+  display: block;
+  font-size: 5.25em;
+  line-height: 1;
+  letter-spacing: -.015em;
+  color: transparent;
+  background:
+    linear-gradient(114deg, #111114 20%, #212327 40%, #3d3f43 47%, #131518 56%, #060709 72%)
+    calc(65% + var(--tx) * 49%) center / 180% 100% text;
+  filter: drop-shadow(0 1px 0 #ffffff55);
+}
+.pass-seal {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 17%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  top: 9%;
+  right: 7%;
+  color: #22252bb3;
+  background:
+    repeating-conic-gradient(#fff5 0 .8deg, #1112 1deg 2deg),
+    conic-gradient(from calc(var(--tx) * 160deg), #e2eeec, #80d8fc, #ffe497, #ed9ce3, #90e9ff, #ffecab, #fff, #9faab1, #e2eeec);
+  box-shadow: inset 0 0 0 1px #fff9, inset 0 0 0 .45em #fff4, 0 1px 2px #0005;
+}
+.pass-seal::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1px dotted currentColor;
+  border-radius: 50%;
+}
+.pass-seal svg { width: 54%; height: auto; filter: drop-shadow(0 1px 0 #fff9); }
+.pass-stub {
+  align-items: center;
+  border-left: min(.4cqw, 2px) dashed #11121585;
+  padding: 26% 22%;
+  gap: 1.1em;
+  background: #ffffff26;
+}
+.pass-stub span:first-child { writing-mode: vertical-rl; }
+.pass-code {
+  flex: 1;
+  width: 100%;
+  background: repeating-linear-gradient(to bottom, #111215 0 .16em, transparent .16em .3em, #111215 .3em .6em, transparent .6em .74em, #111215 .74em .84em, transparent .84em 1.16em);
+}
+.pass-back {
+  --hot-x: calc(50% - var(--tx) * 49%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform: rotateY(180deg) translateZ(1.4px);
+  background:
+    linear-gradient(115deg, #161719, #0000 64%, #13151955),
+    repeating-linear-gradient(116deg, #111215 0 3px, #191b1e 3px 4px);
+  color: var(--pass);
+  padding: 4.8% 6%;
+}
+.pass-back .pass-foil { mix-blend-mode: screen; opacity: .24; }
+.pass-back .pass-brand { font-size: 1em; }
+.pass-hologram {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 47%;
+  aspect-ratio: 1;
+}
+.pass-engraving {
+  position: absolute;
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: .68;
+  transform: rotate(calc(var(--tx) * 40deg + var(--ty) * 18deg));
+}
+.pass-hologram svg:last-child {
+  width: 39%;
+  height: auto;
+  filter: drop-shadow(0 0 12px color-mix(in srgb,var(--pass) 70%,transparent));
+}
+.pass-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(109deg, transparent 36%, #ffffff35 43%, #ffffff05 49%, #ffffff9e 50%, #ffffff2c 55%, transparent 63%) 115% center / 330% 100%;
+  mix-blend-mode: screen;
+}
+.pass-hint {
+  display: flex;
+  margin: 22px auto 0;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #c0c3ca;
+}
+.fan-inspect:hover .pass-hint { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .fan-lens { animation: pass-arrive .7s cubic-bezier(.24,.76,.25,1) both; }
+  .pass-face::after { animation: pass-flash 1.05s ease-out both; }
+  .fan-inspect[data-back=true] .pass-face::after { animation: pass-flash-reverse 1s ease-out both; }
+  .fan-tilt { animation: pass-float 8s ease-in-out infinite; }
+  .fan-inspect:hover .fan-tilt { scale: 1.03; animation-play-state: paused; }
+}
+@keyframes pass-float {
+  0%, 100% { rotate: y 0deg; translate: 0 0; }
+  50% { rotate: y -8deg; translate: 0 -4px; }
+}
+@keyframes pass-arrive {
+  0% { transform: perspective(860px) rotateY(-55deg) rotateZ(7deg) translateY(20px) scale(.78); }
+  65% { transform: perspective(860px) rotateY(6deg) rotateZ(-2deg) translateY(-5px) scale(1.025); }
+  100% { transform: none; }
+}
+@keyframes pass-flash {
+  0%, 12% { background-position: 115% center; }
+  100% { background-position: -15% center; }
+}
+@keyframes pass-flash-reverse {
+  0%, 35% { background-position: -15% center; }
+  100% { background-position: 115% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan-tilt { transform: rotate(-5deg); }
+  .fan-turn { transition: none; }
+}
+@media (forced-colors: active) {
+  .pass-name { color: currentColor; }
+}

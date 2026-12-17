@@ -1,14 +1,16 @@
 .meter {
+  position: relative;
   container-type: inline-size;
   isolation: isolate;
   width: 100%;
   overflow: hidden;
   background-image:
-    radial-gradient(ellipse at 20% 15%, #fa6d1310, transparent 55%),
+    radial-gradient(ellipse at 24% 36%, #ff67242b, transparent 48%),
     linear-gradient(115deg, #ffffff05, transparent);
 }
 
 .readout {
+  perspective: 550px;
   display: grid;
   grid-template-columns: 45% auto;
   align-items: center;
@@ -17,9 +19,44 @@
 }
 
 .dial {
+  position: relative;
   width: 100%;
-  max-width: 218px;
+  max-width: 236px;
+  aspect-ratio: 1;
   justify-self: center;
+  transform-style: preserve-3d;
+  border-radius: 50%;
+  box-shadow: 0 12px 20px -9px #000d;
+}
+.dial svg, .dial canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.dial canvas {
+  opacity: 0;
+  transform: translateZ(3px);
+}
+.glass { transform: translateZ(7px); }
+.dial[data-ready] .fallback { display: none; }
+.pause {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-fog);
+  z-index: 2;
+  transition: color .2s, background .2s;
+}
+.pause:hover { color: white; background: #ffffff12; }
+@media (prefers-reduced-motion: reduce) {
+  .pause { display: none; }
+  .dial { transform: none !important; }
 }
 
 .amount {
@@ -48,6 +85,7 @@
 }
 
 @container (width < 330px) {
+  .pause { top: 0; right: 0; width: 32px; height: 32px; }
   .readout {
     padding-block: 6%;
     gap: 3%;

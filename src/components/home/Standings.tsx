@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Crown } from "lucide-react";
 import { isAlive } from "@/config/candidates";
@@ -10,16 +10,34 @@ import { useFieldOdds, useMarket, useTeamRows } from "@/lib/market-context";
 import { Trend, useTrends } from "../Trends";
 import LabDetails, { OddsMove } from "../LabDetails";
 import TeamBadge from "../TeamBadge";
+import "./standings-motion.css";
 
 export default function Standings() {
   const rows = useTeamRows();
   const { oddsLoaded, oddsFailed, oddsUrl, oddsEvent } = useMarket();
   const history = useTrends();
+  const board = useRef<HTMLOListElement>(null);
   const [selected, select] = useState("");
   const rest = useFieldOdds();
   const [week, setWeek] = useState(true);
   const current = rows.find(r => r.id === selected);
   const sorted = [...rows].sort((a,b) => Number(isAlive(b)) - Number(isAlive(a)) || (b.odds ?? -1) - (a.odds ?? -1));
+
+  // A row entering below the fold should still get its first reveal. Keep
+  // each button usable even before hydration and stop observing after entry.
+  useEffect(() => {
+    if (!board.current || !("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute("data-arrived", "");
+        observer.unobserve(entry.target);
+      }
+    }, { rootMargin: "0px 0px 48px" });
+    for (const row of board.current.children) observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section className="panel standings" id="standings">
       <div className="board-title">
@@ -33,13 +51,14 @@ export default function Standings() {
       {oddsLoaded && (!oddsEvent || oddsFailed) && <p role="status" className="feed-notice">{oddsEvent ? "Updates paused. Showing the last available odds." : oddsFailed ? "Odds are unavailable. We’ll retry automatically." : "Waiting for the next checkpoint market to open."}</p>}
       <div className="standing-row col-labels eyebrow">
         <span>#</span><span>Lab</span><span>Win odds</span>
-        <button type="button" aria-label={week ? "7 day change, switch to 24 hour change" : "24 hour change, switch to 7 day change"} onClick={() => setWeek(!week)}>{week ? "7D" : "24H"} <span>Change</span> <ChevronDown size={13}/></button>
+        <button type="button" aria-label={week ? "7 day change, switch to 24 hour change" : "24 hour change, switch to 7 day change"} onClick={() => setWeek(!week)}>{week ? "7D" : "24H"} <span>Change</span> <ChevronDown size={13} className={week ? undefined : "rotate-180"}/></button>
         <span className="trend-label">7D trend</span>
       </div>
-      <ol id="rankings">
+      <ol id="rankings" ref={board}>
         {sorted.map((r,i) => (
-          <li key={r.id}>
-            <button className="standing-row entry" type="button" onClick={() => select(r.id)} aria-label={`View ${r.name}, ${fmtOdds(r.odds)} win odds`}>
+          <li key={r.id} style={{ "--team-light": r.stripe, "--row-delay": `${i * 55}ms` } as CSSProperties}>
+            <button className="standing-row entry" type="button" onClick={() => select(r.id)} aria-haspopup="dialog"
+              aria-label={`View ${r.name}, $${r.ticker}, ${fmtOdds(r.odds)} win odds`}>
               <span className="pos">{r.odds !== null ? i+1 : "–"}</span>
               <span className="lab-cell">
                 <TeamBadge c={r} size={39}/>
@@ -47,10 +66,10 @@ export default function Standings() {
                 <small>${r.ticker}</small></span>
               </span>
               <span className="probability">
-                {oddsLoaded ? <strong>{fmtOdds(r.odds)}</strong> : <span className="skeleton h-4 w-11"/>}
-                <span className="track"><span style={{ width: ((r.odds ?? 0)*100)+"%", background: r.stripe }}/></span>
+                {oddsLoaded ? <strong key={r.odds}>{fmtOdds(r.odds)}</strong> : <span className="skeleton h-4 w-11"/>}
+                <span className="track">{r.odds !== null && <span style={{ width: r.odds*100+"%", background: r.stripe }}/>}</span>
               </span>
-              <span className="move-cell"><OddsMove change={week ? r.oddsWeek : r.oddsDay}/></span>
+              <span key={week ? "week" : "day"} className="move-cell"><OddsMove change={week ? r.oddsWeek : r.oddsDay}/></span>
               <span className="trend-cell"><Trend points={history[r.id]} /></span>
               <ChevronRight size={17} className="row-arrow" />
             </button>

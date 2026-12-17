@@ -16,7 +16,7 @@ import {
 } from "@/config/voters";
 import { fmtNum, shortAddr } from "@/lib/format";
 import { DEMO } from "@/lib/market";
-import { SymbolMark } from "./Brand";
+import FanPass from "./fans/FanPass";
 import PageHero from "./PageHero";
 import BadgeIcon from "./fans/BadgeIcon";
 import { demoRoster, demoWallet, findOwner, remoteRoster, type RosterSource } from "./fans/roster";
@@ -216,24 +216,7 @@ function TierPreview() {
         <p>Ranks update each fee cycle and lock at the 2027 crown.</p>
       </div>
       <div className="panel fan-preview" style={{ "--pass": tiers[index] } as CSSProperties}>
-        <div className="fan-stage" aria-hidden="true">
-          <div className="fan-pass">
-            <div className="pass-front">
-              <div className="pass-brand"><SymbolMark size={32} />AI Wars 2027</div>
-              <div>
-                <div className="pass-tier">Tier 0{index + 1}</div>
-                <div className="pass-name font-display">{tier.label}</div>
-              </div>
-              <div className="pass-footer">
-                <div>Fan card</div>
-                <div className="pass-meter">
-                  {TIERS.map((t, i) => <i key={t.key} data-lit={i <= index} />)}
-                </div>
-              </div>
-            </div>
-            <div className="pass-stub"><div>Preview</div><div className="pass-code" /></div>
-          </div>
-        </div>
+        <FanPass key={tier.key} index={index} />
         <div className="fan-tier-list" role="group" aria-label="Preview a fan tier">
           {TIERS.map((t, i) => (
             <button

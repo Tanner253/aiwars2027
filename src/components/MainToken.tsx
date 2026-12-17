@@ -182,7 +182,7 @@ export default function MainToken() {
         <div className="mt-6 flex flex-wrap items-center gap-4 max-[375px]:gap-2 max-[375px]:[&_.btn]:px-3 max-[375px]:[&_.btn]:text-[13px]">
           {mint && <BuyButton size="hero" />}
           <a className={mint ? link : "btn primary"} href="#how-it-works">How it works <ArrowDown size={16} /></a>
-          {!mint && <Link className="btn" href="/labs/">Explore coins <ArrowRight size={16} /></Link>}
+          {!mint && <Link className="btn" href="/#coins">Explore coins <ArrowRight size={16} /></Link>}
         </div>
         {mint && <div className="mt-5"><CopyAddress address={mint} /></div>}
       </PageHero>
