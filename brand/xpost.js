@@ -7,7 +7,7 @@
 // Brand fonts have no emoji, so emoji only ever go in the caption.
 const fs = require("node:fs");
 const path = require("node:path");
-const { C, DISPLAY, MONO, SQUEEZE, esc, placeBadge, sheet, dashes, headline, hl, label, note, panel, render } = require("./render.js");
+const { C, DISPLAY, MONO, esc, placeBadge, sheet, rankBars, dashes, headline, hl, label, note, prompt, panel, render } = require("./render.js");
 
 const SITE = "https://www.aiwars2027.fun";
 const OUT = path.join(__dirname, "out");
@@ -43,42 +43,45 @@ async function live() {
 }
 
 const tile = (x, y, w, h, value, name, fill = C.plate, color = C.snow) => `
-  ${panel(x, y, w, h, { fill, stroke: fill === C.plate ? C.edge : fill })}
-  <text transform="translate(${x + w / 2} ${y + 64}) skewX(-11) scale(${SQUEEZE} 1)" text-anchor="middle" font-family="${DISPLAY}" font-weight="900" font-size="${value.length > 6 ? 40 : 48}" fill="${color}">${esc(value)}</text>
-  <text x="${x + w / 2}" y="${y + 96}" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="14" letter-spacing="1" fill="${color}" opacity="0.7">${name}</text>`;
+  ${panel(x, y, w, h, { fill, stroke: fill === C.plate ? C.edge : fill, rim: false, r: 10 })}
+  <text x="${x + w / 2}" y="${y + 62}" text-anchor="middle" font-family="${DISPLAY}" font-weight="700" font-size="${value.length > 6 ? 36 : 44}" fill="${color}">${esc(value)}</text>
+  <text x="${x + w / 2}" y="${y + 94}" text-anchor="middle" font-family="${MONO}" font-weight="700" font-size="13" letter-spacing="1" fill="${color}" opacity="0.7">${name}</text>`;
 
 function xpost(d) {
+  const w = Math.max(260, d.burned.length * 82 + 40);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
-  ${sheet("x", 1200, 675, { slabs: [[880, 400, C.royal], [826, 18, C.steel]] })}
-  ${label(62, 76, 22, d.kicker || "MARCH MADNESS 2027 · THE FEE ENGINE IS LIVE", C.sky)}
-  ${hl(54, 112, Math.max(240, d.burned.length * 84), 138)}
-  ${headline("xh", 78, 230, 150, d.burned)}
-  ${headline("xs", 62, 306, 60, "$MADNESS burned")}
-  ${label(64, 350, 20, `${d.pct} OF THE SUPPLY · GONE FOR GOOD`, C.fog)}
-  ${tile(66, 394, 158, 110, d.mcap, "MARKET CAP")}
-  ${tile(246, 394, 158, 110, d.vol, "24H VOLUME")}
-  ${tile(426, 394, 158, 110, d.holders, "HOLDERS")}
-  ${tile(606, 394, 158, 110, d.coins, "COINS LIVE", C.snow, C.night)}
-  ${placeBadge("xb", 1035, 200, 104)}
-  ${panel(900, 360, 270, 124, { fill: C.night })}
-  <g font-family="${MONO}" font-weight="700" font-size="17" letter-spacing="1" fill="${C.fog}" text-anchor="middle">
-    <text x="1035" y="398">EVERY TEAM COIN</text>
-    <text x="1035" y="422">FEEDS THE BURN</text>
+  ${sheet("x", 1200, 675, { glow: [0.15, -0.15], glow2: [1, 1] })}
+  ${prompt(62, 80, 22)}
+  ${label(96, 78, 20, d.kicker || "AI WARS 2027 · THE FEE ENGINE IS LIVE", C.sky)}
+  ${hl(58, 112, w, 140)}
+  ${headline("xh", 78, 228, 138, d.burned)}
+  ${headline("xs", 62, 312, 56, "$AIWARS burned")}
+  ${label(64, 352, 18, `${d.pct} OF THE SUPPLY · GONE FOR GOOD`, C.fog)}
+  ${tile(66, 392, 158, 110, d.mcap, "MARKET CAP")}
+  ${tile(240, 392, 158, 110, d.vol, "24H VOLUME")}
+  ${tile(414, 392, 158, 110, d.holders, "HOLDERS")}
+  ${tile(588, 392, 158, 110, d.coins, "COINS LIVE", C.snow, C.night)}
+  ${panel(860, 74, 290, 430, { fill: C.plate })}
+  ${placeBadge("xb", 1005, 190, 80)}
+  ${rankBars(890, 300, 230, 110, { rows: 3 })}
+  <g font-family="${MONO}" font-weight="700" font-size="15" letter-spacing="1" fill="${C.fog}" text-anchor="middle">
+    <text x="1005" y="440">EVERY LAB COIN FEEDS</text>
+    <text x="1005" y="462">THE BURN, EVERY</text>
   </g>
-  ${headline("x5", 1035, 462, 34, "every 5 minutes", C.sky, "middle")}
-  ${dashes(66, 540, 12, 7)}
-  ${note(66, 594, 26, d.lead || "16 teams · 5 conferences · one champion · Apr 5, 2027")}
-  ${label(66, 640, 26, "MARCHMADNESS2027.FUN", C.snow)}
+  ${headline("x5", 1005, 494, 26, "5 minutes", C.sky, "middle")}
+  ${dashes(66, 540, 12, 16)}
+  ${note(66, 594, 28, d.lead || "10 labs · USA vs China · one #1 · Dec 31, 2027", C.snow)}
+  ${label(66, 638, 22, "AIWARS2027.FUN", C.fog)}
 </svg>`;
 }
 
 function caption(d) {
   return [
-    `🔥 ${d.burned} $MADNESS burned so far (${d.pct} of the supply).`,
+    `🔥 ${d.burned} $AIWARS burned so far (${d.pct} of the supply).`,
     "",
-    "Every trade on every team coin pays a fee. Every 5 minutes the crank claims it and buys and burns $MADNESS.",
+    "Every trade on every lab coin pays a fee. Every 5 minutes the crank claims it and buys and burns $AIWARS.",
     "",
-    `🏀 ${d.coins} coins live · market cap ${d.mcap}`,
+    `🤖 ${d.coins} coins live · market cap ${d.mcap}`,
     "aiwars2027.fun",
   ].join("\n");
 }
