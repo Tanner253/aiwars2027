@@ -11,7 +11,7 @@ import { IconX } from "../icons";
 import TeamBadge from "../TeamBadge";
 import { PicksCelebration, Stub } from "./TicketStub";
 
-const DRAFT_KEY = "mm27-pickem-v1";
+const DRAFT_KEY = "aiw27-pickem-v1";
 type Slot = keyof B;
 const SLOTS: { key: Slot; label: string }[] = [
   { key: "F1", label: "Finalist" },

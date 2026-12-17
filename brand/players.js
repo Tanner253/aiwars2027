@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { C, DISPLAY, MONO, esc, placeBadge, sheet, headline, label, note, pill, render } = require("./render.js");
 
-const SITE = "https://www.marchmadness2027.fun";
+const SITE = "https://www.aiwars2027.fun";
 const OUT = path.join(__dirname, "out");
 const CONSTS = { CHALK: "#f6f3ec", INK: "#070b14" }; // the on-colour names in candidates.ts
 
@@ -120,7 +120,7 @@ function caption(list) {
     "",
     "🔥 Fees from every coin are claimed every 5 minutes and burned.",
     "",
-    "marchmadness2027.fun/players",
+    "aiwars2027.fun/players",
   ].join("\n");
 }
 

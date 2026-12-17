@@ -6,7 +6,7 @@ main $MADNESS coin through the fee engine, on the road to the Final Four (Saturd
 the national championship on Monday, April 5, 2027, Ford Field, Detroit). Built from the Super Bowl
 2027 site.
 
-Live: https://www.marchmadness2027.fun
+Live: https://www.aiwars2027.fun
 
 Independent memecoin project. Not affiliated with the NCAA, any conference, any school or team, any
 player, or Polymarket. No NCAA, conference or school logos, trophy artwork or player photos are used
@@ -36,14 +36,14 @@ browser.
 | Title odds | Polymarket "2027 Men's College Basketball National Champion" (gamma `/markets/keyset`), every 5 min. Each team's market id is `polymarketId` in `src/config/candidates.ts` |
 | Conference race | The same event: each conference's team markets summed (teams without coins are `OTHER_TEAMS`; `OTHER` = outside the five) |
 | Burned total | Read from the chain by `/api/stats` |
-| SOL routed, LP and marketing totals, cycle times, holder counts, burn log, coin list | MongoDB, written every 5 minutes by the crank (private repo `marchmadness2027-crank`), served by this site's read-only `/api/stats` route |
+| SOL routed, LP and marketing totals, cycle times, holder counts, burn log, coin list | MongoDB, written every 5 minutes by the crank (private repo `aiwars2027-crank`), served by this site's read-only `/api/stats` route |
 | Fan Card | `board-meta.json` + `board-{n}.json`, written by your internal claim process |
 
 ## Settings
 
 | Variable | Where | Value |
 | --- | --- | --- |
-| `MONGODB_URI` | Vercel, Production | Read-only connection string for the `marchmadness2027` database |
+| `MONGODB_URI` | Vercel, Production | Read-only connection string for the `aiwars2027` database |
 | `SOLANA_RPC_URL` | Vercel, optional | Helius URL. Falls back to the public RPC. |
 | `NEXT_PUBLIC_DEMO` | `.env.development` only | `1` shows fake numbers in `npm run dev`. Never set it in production. |
 
@@ -58,7 +58,7 @@ browser.
 
 ## Fee-engine stats (MongoDB)
 
-The crank saves one document (`_id: "current"`) in the `stats` collection of the `marchmadness2027`
+The crank saves one document (`_id: "current"`) in the `stats` collection of the `aiwars2027`
 database after every cycle. `/api/stats/` returns it (call it with the trailing slash), cached for 30
 seconds at Vercel's edge, with `totalBurned` read straight from the chain:
 

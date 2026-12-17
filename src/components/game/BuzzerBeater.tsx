@@ -8,8 +8,8 @@ import TeamBadge from "../TeamBadge";
 import type { GameView } from "./GameProvider";
 import { ANGLE_MAX, ANGLE_MIN, createRenderer, kitFor, newGame, shoot, step, type Aim, type World } from "./hoops";
 
-const BEST_KEY = "mm27_buzzer_best";
-const TEAM_KEY = "mm27_buzzer_team";
+const BEST_KEY = "aiw27_buzzer_best";
+const TEAM_KEY = "aiw27_buzzer_team";
 
 type Screen = "ready" | "playing" | "over";
 type Last = { score: number; makes: number; shots: number; streak: number; reason: string; record: boolean };

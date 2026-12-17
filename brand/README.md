@@ -26,7 +26,7 @@ node render.js
 node xpost.js
 ```
 
-Reads the live numbers (burned total, coins, holders from `https://www.marchmadness2027.fun/api/stats/`,
+Reads the live numbers (burned total, coins, holders from `https://www.aiwars2027.fun/api/stats/`,
 market cap and volume from DexScreener) and writes `out/x-post-burn.png` (1600x900) and
 `out/x-post-caption.txt`. Override any field with JSON:
 
@@ -44,5 +44,5 @@ Caption format (emoji only in the caption; the brand fonts have none):
 Every trade on every team coin pays a fee. Every 5 minutes the crank claims it and buys and burns $MADNESS.
 
 🏀 <coins> coins live · market cap <mcap>
-marchmadness2027.fun
+aiwars2027.fun
 ```

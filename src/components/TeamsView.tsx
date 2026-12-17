@@ -11,7 +11,7 @@ import TeamBadge from "./TeamBadge";
 import TokenCard from "./TokenCard";
 import { Segmented, StatBlock, Wrap } from "./ui";
 
-const VIEW_KEY = "mm27_teams_view";
+const VIEW_KEY = "aiw27_teams_view";
 const ROW_H = 60;
 
 type Ranked = TeamRow & { rank: number; move: number };
