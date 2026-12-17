@@ -14,7 +14,7 @@ artwork or marks are used anywhere.
 
 | Route | What's on it |
 | --- | --- |
-| `/` | Live standings, combined odds of the rest of the field, next checkpoint, head-to-head comparison and burn tracker |
+| `/` | Arcade, five pilots, live standings, combined odds of the rest of the field, next checkpoint and head-to-head comparison |
 | `/aiwars/` | Burn cam, contract address, market cap / volume / price / liquidity / holders / % burnt, chart, fee-engine totals |
 | `/labs/` | Searchable and sortable table and cards for the five lab coins, with odds history and launch details |
 | `/models/` | Compare any two labs. Use `?a=openai&b=anthropic` to share an exact matchup |
@@ -22,8 +22,9 @@ artwork or marks are used anywhere.
 | `/fans/` | Fan Card: holder leaderboard with 5 tiers, 8 badges, wallet lookup |
 | `/credits/` | Where every live number comes from |
 
-Scale Up, the signature game, opens from the nav on every page. It's mounted in the root layout
-(`src/components/game/`), downloaded only on first open, and keeps its best score in the browser.
+On the homepage, choose a pilot and start a 24-second time trial. Steer with A/D, arrow keys or touch. Scale Up opens from the arcade menu or the navigation on other pages. It keeps existing high scores in the browser. Both games run locally. Scores never affect the real lab odds or coin activity.
+
+The three.js scene in `src/components/war/` renders the ships, city and highway. The first pilot's attract loop uses a pre-rendered MP4, with a smaller portrait encode for phones. Choosing another pilot loads the 3D engine on demand. Time trials require WebGL 2. Still images and Scale Up remain available without WebGL. Use `/#coins` to open the coin gallery directly.
 
 ## Data sources
 

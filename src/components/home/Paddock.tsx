@@ -24,13 +24,13 @@ export default function Paddock() {
         <span className="text-link">{stats?.nextCycleAt ? <>Next burn cycle <CycleTimer next={stats.nextCycleAt} intervalMs={stats.cycleIntervalMs}/></> : "How burns work"} <ArrowRight size={15}/></span>
       </Link>
       <button type="button" className="panel" onClick={game.toggle}>
-        <Gamepad2 color="var(--accent)" size={22}/>
-        <div><h3>Scale Up</h3><p>Pick a lab and stack its compute racks.</p></div>
+        <Gamepad2 size={24}/>
+        <div><h3 className="font-display">Scale Up</h3><p>Pick a lab and stack its compute racks.</p></div>
         <ChevronRight size={18} />
       </button>
       <Link className="panel" href="/fans/">
-        <IdCard color="var(--accent)" size={22}/>
-        <div><h3>Fan Card</h3><p>{VOTER_CARD.enabled ? "Look up your holder rank and badges." : "Preview holder tiers and badges."}</p></div>
+        <IdCard size={24}/>
+        <div><h3 className="font-display">Fan Card</h3><p>{VOTER_CARD.enabled ? "Look up your holder rank and badges." : "Preview holder tiers and badges."}</p></div>
         <ChevronRight size={18}/>
       </Link>
     </section>

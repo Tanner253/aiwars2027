@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-night: #090a0c;
-  --color-night-2: #0d0e10;
-  --color-plate: #121316;
-  --color-plate-2: #1b1d21;
-  --color-edge: #282a2e;
+  --color-night: #080918;
+  --color-night-2: #0e1024;
+  --color-plate: #11132b;
+  --color-plate-2: #202340;
+  --color-edge: #303451;
   --color-line: #898d97;
   --color-steel: #595e67;
   --color-fog: #a3a7af;
   --color-snow: #f8f8f9;
-  --color-royal: #ff601c;
-  --color-royal-2: #ad3d0e;
-  --color-sky: #ff7a40;
+  --color-royal: #ffe335;
+  --color-royal-2: #a07900;
+  --color-sky: #61f2ff;
   --color-ball: #ff7745;
   --color-up: #45dca2;
   --color-up-hot: #64efb7;
@@ -28,7 +28,7 @@
 }
 
 :root {
-  --accent: #ff601c;
+  --accent: #ffe335;
   --ff-display: "Anton", Impact, sans-serif;
   --ff-mono: "JetBrains Mono Variable", monospace;
   --ff-narrow: "Barlow Condensed", sans-serif;
@@ -54,7 +54,7 @@ main { min-height: 65vh; padding-bottom: clamp(48px, 6vw, 90px); }
 button:not(:disabled), select, summary { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 ::selection { background: var(--accent); color: #080808; }
-:focus-visible { outline: 2px solid #ff935f; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #5dfaff; outline-offset: 3px; }
 .skip { position: fixed; z-index: 105; top: 12px; left: -200px; padding: 8px 16px; background: white; color: black; }
 .skip:focus { left: 12px; }
 body:has(dialog:modal) { overflow: hidden; }
@@ -71,7 +71,7 @@ body:has(dialog:modal) { overflow: hidden; }
 }
 @layer components {
   .wrap { width: min(1280px, calc(100% - 2 * var(--gutter))); margin-inline: auto; }
-  .panel { background: var(--color-plate); border: 1px solid var(--color-edge); border-radius: 16px; }
+  .panel { background: var(--color-plate); border: 1px solid var(--color-edge); border-radius: 6px; }
   .eyebrow {
     font: 550 11px/1.35 var(--font-mono);
     text-transform: uppercase;
@@ -86,8 +86,8 @@ body:has(dialog:modal) { overflow: hidden; }
   }
   .btn:hover { background: #24262a; border-color: #585b62; }
   .btn:active { transform: scale(.98); }
-  .btn.primary { background: var(--accent); color: #100903; border-color: transparent; font-weight: 680; }
-  .btn.primary:hover { background: #ff7b42; }
+  .btn.primary { background: var(--accent); color: #0c0a19; border-color: transparent; font-weight: 680; }
+  .btn.primary:hover { background: #fff57b; }
   .btn:disabled { opacity: .5; }
   .btn.compact { min-height: 36px; padding: 7px 13px; font-size: 13px; }
   .text-link { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #c9cbd0; font-weight: 550; transition: color .15s; }

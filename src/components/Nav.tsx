@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Gamepad2, Menu, X } from "lucide-react";
+import { ArrowUpRight, Box, Gamepad2, Menu, X } from "lucide-react";
 import { SITE } from "@/config/site";
 import { Wordmark } from "./Brand";
 import { useGame } from "./game/GameProvider";
 
 const links = [
-  ["/", "Overview"], ["/labs/", "Labs"], ["/models/", "Compare"],
+  ["/", "Arcade"], ["/labs/", "Labs"], ["/models/", "Compare"],
   ["/race/", "The Race"], ["/fans/", "Fan Card"],
 ];
 const norm = (p: string) => p.replace(/\/+$/, "") || "/";
@@ -47,14 +47,14 @@ export default function Nav() {
     );
   }
   return (
-    <header ref={root} className="site-nav">
+    <header ref={root} className={path === "/" ? "site-nav home-nav" : "site-nav"}>
       <div className="wrap nav-inner">
         <Link href="/" aria-label="AI Wars 2027 home" onClick={() => setMenu(false)}><Wordmark /></Link>
         <nav className="nav-links" aria-label="Main">{sections()}</nav>
         <div className="nav-actions">
-          <button type="button" className="btn play-btn" onClick={() => {setMenu(false); toggle()}} aria-label="Play Scale Up" aria-pressed={view === "open"}>
+          {path==="/" ? <a href="#coins" className="btn play-btn coin-link" aria-label="View coins" onClick={()=>setMenu(false)}><Box size={18}/><span>Coin gallery</span></a> : <button type="button" className="btn play-btn" onClick={() => {setMenu(false); toggle()}} aria-label="Play Scale Up" aria-pressed={view === "open"}>
             <Gamepad2 size={19} /><span>Scale Up</span>
-          </button>
+          </button>}
           <Link className="btn primary" href="/aiwars/" aria-current={path === "/aiwars" ? "page" : undefined} onClick={() => setMenu(false)}>
             ${SITE.ticker} <ArrowUpRight size={17} />
           </Link>

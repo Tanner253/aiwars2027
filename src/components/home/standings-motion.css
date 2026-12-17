@@ -60,12 +60,11 @@
   }
   .standings .col-labels button svg { transition: rotate .25s; }
   .standings .track { transition: box-shadow .24s; }
-  .standings .entry .lab-cell > span:first-child {
-    overflow: hidden;
-    transition: transform .42s cubic-bezier(.16,.8,.18,1), filter .3s;
+  .standings .entry .pilot-cut .pilot-art {
+    transition: scale .42s cubic-bezier(.16,.8,.18,1);
   }
-  .standings .entry:is(:hover,:focus-visible) .lab-cell > span:first-child {
-    transform: perspective(130px) rotateY(-22deg) rotateX(8deg) rotateZ(-5deg) scale(1.1);
+  .standings .entry:is(:hover,:focus-visible) .pilot-art {
+    scale: 1.14;
   }
   .standings .entry:is(:hover,:focus-visible) .lab-cell > span:first-child::after {
     content: "";

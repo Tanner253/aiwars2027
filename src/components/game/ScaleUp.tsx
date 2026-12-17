@@ -1,12 +1,13 @@
 "use client";
 
-import { Gamepad2, Layers, Minus, Pause, Play, RotateCcw, Trophy, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Gamepad2, Layers, Minus, Pause, Play, RotateCcw, Trophy, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { TEAMS } from "@/config/candidates";
 import { useReducedMotion } from "@/lib/useReducedMotion";
-import TeamBadge from "../TeamBadge";
+import { createAudio } from "../war/audio";
 import type { GameView } from "./GameProvider";
-import { createRenderer, drop, height, newGame, step } from "./stack";
+import { drop, height, newGame, step } from "./stack";
+import { draw, PALETTE, preview } from "./scene";
 import "./game.css";
 
 const BEST_KEY = "aiw27_scaleup_best";
@@ -41,7 +42,35 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const lab = TEAMS.find((t) => t.id === labId) ?? TEAMS[0];
+  const pilot = TEAMS.indexOf(lab);
+  const light = PALETTE[pilot];
   const open = view === "open";
+  const audio = useRef<ReturnType<typeof createAudio> | null>(null);
+  const [sound, setSound] = useState(false);
+  const [combo, setCombo] = useState(0);
+  const bestAtStart = useRef(best);
+  const [liveScore, setLiveScore] = useState(0);
+
+  useEffect(() => () => {
+    audio.current?.dispose();
+    audio.current = null;
+  }, []);
+  useEffect(() => {
+    if (paused || !open) audio.current?.disable();
+  }, [paused, open]);
+  function enableSound() {
+    audio.current ??= createAudio();
+    audio.current.enable();
+  }
+  function toggleSound() {
+    if (sound) audio.current?.disable();
+    else {
+      enableSound();
+      audio.current?.play("select");
+    }
+    setSound(!sound);
+    box.current?.focus({ preventScroll: true });
+  }
   const playing = screen === "playing";
 
   // A modal on phones, a non-modal floating window on larger screens.
@@ -71,15 +100,23 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
 
   function start() {
     world.current = newGame();
+    if (sound) {
+      enableSound();
+      audio.current?.play("launch");
+    }
+    bestAtStart.current = best;
+    setCombo(0);
+    setLiveScore(0);
     setLast(null);
     setPaused(false);
     setScreen("playing");
   }
 
-  const resume = useCallback(() => {
+  function resume() {
+    if (sound) enableSound();
     setPaused(false);
     box.current?.focus({ preventScroll: true });
-  }, []);
+  }
 
   // Keep the canvas in sync with orientation and pixel density. Paused or minimized
   // runs have no active animation loop.
@@ -88,15 +125,14 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
     if (!open || !playing || paused || !cv) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
-    const renderer = createRenderer();
+    let width = 0, height = 0;
     const fit = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const { width, height } = cv.getBoundingClientRect();
+      ({ width, height } = cv.getBoundingClientRect());
       cv.width = Math.round(width * dpr);
       cv.height = Math.round(height * dpr);
-      renderer.resize(width, height, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const font = getComputedStyle(document.body).getPropertyValue("--ff-display").trim() || "Impact, sans-serif";
     const ro = new ResizeObserver(fit);
     ro.observe(cv);
     fit();
@@ -108,7 +144,7 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
       prev = now;
       const w = world.current;
       step(w, dt);
-      renderer.frame(ctx, w, lab, font, !reduced);
+      if (width > 0 && height > 0) draw(ctx, width, height, w, light, lab.id === "google" ? "GOOG" : lab.abbr, !reduced);
       if (w.over && (reduced || w.t - w.endedAt >= 1.1)) {
         setScreen("over");
         return;
@@ -120,17 +156,26 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [open, playing, paused, reduced, lab]);
+  }, [open, playing, paused, reduced, lab, light]);
 
   function place() {
     const w = world.current;
-    if (!playing || paused || drop(w, !reduced) !== "over") return;
-    const record = w.score > best;
-    if (record) {
+    if (!playing || paused) return;
+    const event = drop(w, !reduced);
+    if (!event) return;
+    if (event === "over") {
+      const record = w.score > bestAtStart.current;
+      audio.current?.play(record ? "finish" : "close");
+      setLast({ score: w.score, layers: height(w), perfects: w.perfects, combo: w.bestCombo, reason: w.overReason, record });
+      return;
+    }
+    audio.current?.play(event === "perfect" ? w.combo === 3 ? "finish" : "select" : "hit");
+    if (w.score > best) {
       write(BEST_KEY, String(w.score));
       setBest(w.score);
     }
-    setLast({ score: w.score, layers: height(w), perfects: w.perfects, combo: w.bestCombo, reason: w.overReason, record });
+    setCombo(w.combo);
+    setLiveScore(w.score);
   }
 
   function key(e: KeyboardEvent) {
@@ -160,11 +205,11 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
     setPos({ x: e.clientX - drag.current.x, y: e.clientY - drag.current.y });
   }
 
-  const score = playing ? world.current.score : best;
+  const score = playing ? liveScore : best;
   if (!open) {
     return (
       <div className="scale-mini">
-        <button type="button" onClick={() => setView("open")}>
+        <button type="button" onClick={() => { if (sound && !playing) enableSound(); setView("open"); }}>
           <Play size={16} fill="currentColor" aria-hidden />
           <span>Scale Up<small>{playing ? "Paused" : "Best"} · {score} pts</small></span>
         </button>
@@ -179,13 +224,16 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
       aria-label="Scale Up"
       onKeyDown={key}
       onCancel={(e) => { e.preventDefault(); setView("mini"); }}
-      style={pos ? { "--drag-x": pos.x + "px", "--drag-y": pos.y + "px" } as CSSProperties : undefined}
+      style={{ "--pilot-light": light, "--pilot-index": pilot, ...(pos && { "--drag-x": pos.x + "px", "--drag-y": pos.y + "px" }) } as CSSProperties}
       className="scale-game"
     >
       <header onPointerDown={beginDrag} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }}>
         <Gamepad2 aria-hidden size={21} />
         <strong>Scale Up</strong>
         <span className="scale-best"><Trophy size={14} aria-hidden />Best {best}</span>
+        <button className="scale-icon" onClick={toggleSound} aria-label="Game sound" aria-pressed={sound}>
+          {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
+        </button>
         {playing && !paused && !last && (
           <button className="scale-icon" onClick={() => setPaused(true)} aria-label="Pause game"><Pause size={17} /></button>
         )}
@@ -205,6 +253,17 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
             }}
             aria-label="Drop the moving block on the stack. Click, tap, or press Space."
           />
+          <div className="scale-hud">
+            <div className="scale-hud-pilot">
+              <div className="scale-portrait" />
+              <span>{lab.school}</span>
+            </div>
+            <div className="scale-streak" data-full={combo >= 3}>
+              <b>{combo > 0 ? "×" + combo : "Combo"}</b>
+              <span>{[1,2,3].map(i => <i key={i} data-on={combo >= i} />)}</span>
+            </div>
+          </div>
+          <div className="sr-only" role="status">{score} points, {combo} consecutive perfect drops.</div>
           {paused ? (
             <div className="scale-paused">
               <h2 className="font-display">Paused</h2>
@@ -225,6 +284,7 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
           <div className="scale-menu">
             {last ? (
               <div className="scale-results" role="status">
+                <div className="scale-portrait" aria-hidden="true" />
                 <p className="eyebrow">{last.record ? "New personal best" : last.reason}</p>
                 <h2 className="font-display">{last.score}<span>pts</span></h2>
                 <dl>
@@ -235,32 +295,36 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
               </div>
             ) : (
               <div className="scale-intro">
-                <StackPreview color={lab.color} />
-                <h2 className="font-display">Scale <span>Up</span></h2>
-                <p>Stack the blocks. Overhanging edges fall away. Land three perfect drops in a row to widen the stack.</p>
+                <StackPreview light={light} reduced={reduced} />
+                <h2><ArcadeLogo /></h2>
+
               </div>
             )}
+            {!last && <p className="scale-rule">Stack the blocks. Overhangs fall away. Land <strong>3 perfect drops</strong> in a row to widen your stack.</p>}
             <div className="scale-pick">
-              <div><span className="eyebrow">Choose a lab</span><strong>{lab.name}</strong></div>
+              <div><span className="eyebrow">Select pilot</span><strong>{lab.name}</strong></div>
               <div className="scale-labs">
-                {TEAMS.map((t) => (
+                {TEAMS.map((t, index) => (
                   <button
                     key={t.id}
                     onClick={() => {
+                      if (sound) enableSound();
+                      audio.current?.play("select");
                       setLabId(t.id);
                       write(LAB_KEY, t.id);
                     }}
                     aria-label={t.name}
                     aria-pressed={t.id === lab.id}
+                    onPointerEnter={(e) => { if (e.pointerType === "mouse") audio.current?.play("hover"); }}
                     title={t.name}
                   >
-                    <TeamBadge c={t} size={28} />
+                    <span className="scale-portrait" style={{ "--pilot-index": index } as CSSProperties} />
                     <span>{t.school}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <button className="btn primary scale-start" onClick={start}>
+            <button className="btn primary scale-start" onClick={start} aria-label={last ? "Play again" : "Start game"}>
               {last ? <><RotateCcw size={17} aria-hidden />Play again</> : <><Play size={16} fill="currentColor" aria-hidden />Start game</>}
             </button>
             <div className="scale-help">
@@ -274,30 +338,57 @@ export default function ScaleUp({ view, setView }: { view: GameView; setView: (v
   );
 }
 
-// The lab's chosen color lights the top edges of the compute racks.
-function StackPreview({ color }: { color: string }) {
+function StackPreview({ light, reduced }: { light: string; reduced: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    const c = cv?.getContext("2d");
+    if (!cv || !c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let raf = 0, width = 0, height = 0;
+    const frame = (ms: number) => {
+      if (width > 0 && height > 0) preview(c, width, height, reduced ? .5 : ms / 1000, light);
+      if (!reduced) raf = requestAnimationFrame(frame);
+    };
+    const ro = new ResizeObserver(() => {
+      ({width,height} = cv.getBoundingClientRect());
+      cv.width = Math.round(width*dpr);
+      cv.height = Math.round(height*dpr);
+      c.setTransform(dpr,0,0,dpr,0,0);
+      if (reduced) frame(0);
+    });
+    ro.observe(cv);
+    if (!reduced) raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [light, reduced]);
+  return <canvas className="scale-preview" ref={ref} aria-hidden="true" />;
+}
+
+function ArcadeLogo() {
   return (
-    <svg className="scale-preview" viewBox="0 0 200 128" aria-hidden="true">
+    <svg viewBox="0 0 704 146" role="img" aria-label="Scale Up" fillRule="evenodd" strokeLinejoin="round">
       <defs>
-        <linearGradient id="rack-top" x2=".8" y2="1">
-          <stop stopColor="#585c64"/><stop offset="1" stopColor="#1a1b1f"/>
+        <linearGradient id="scale-steel" x2="0" y2="1">
+          <stop stopColor="#c3faff" /><stop offset=".14" stopColor="#fff" />
+          <stop offset=".48" stopColor="#ebf9ff" /><stop offset=".49" stopColor="#8eaff9" />
+          <stop offset=".85" stopColor="#fff" /><stop offset="1" stopColor="#9fedff" />
         </linearGradient>
-        <linearGradient id="rack-side" x1="0" x2="1">
-          <stop stopColor="#343940"/><stop offset="1" stopColor="#101115"/>
+        <linearGradient id="scale-gold" x2="0" y2="1">
+          <stop stopColor="#ffffaf" /><stop offset=".2" stopColor="#ffe934" />
+          <stop offset=".52" stopColor="#ffdd00" /><stop offset=".53" stopColor="#ff9e02" /><stop offset="1" stopColor="#ff6200" />
         </linearGradient>
+        <path id="scale-letters" d="M90 0H19L2 18V49L17 63H58V81H1V110H72L90 93V54L74 41H33V26H76L90 9Z M192 0H118L100 17V92L119 110H187V81H134V28H182Z M192 110 221 11 233 0H274L291 110H256L254 92H231L226 110ZM236 68H252L248 32H245Z M300 0H334V81H381L373 110H300Z M383 0H472L464 28H417V42H457V67H417V82H471L463 110H383Z" />
+        <path id="scale-up" d="M495 0H529V81H552V0H586V93L568 110H512L495 94Z M596 0H667L685 17V66L666 83H630V110H596ZM630 27V55H648L653 50V32L648 27Z" />
+        <g id="scale-ink"><use href="#scale-letters"/><use href="#scale-up"/></g>
       </defs>
-      {[2, 1, 0].map((index) => (
-        <g key={index} transform={`translate(${index === 0 ? -7 : index === 1 ? 8 : 0} ${index * 25 + 5})`}>
-          <path d="M22 24 97 44 173 24 V41 L97 64 22 42Z" fill="url(#rack-side)" stroke="#050509" strokeWidth="3"/>
-          <path d="M97 44 173 24 V41 L97 64Z" fill="#131418"/>
-          <path d="M22 24 97 2 173 24 97 47Z" fill="url(#rack-top)" stroke="#797c85" strokeWidth="1.5"/>
-          <path d="M45 24 97 9 149 24 97 40Z" stroke="#16191f" fill="none"/>
-          <path d="M22 25 97 48 173 25" stroke={index === 0 ? "#ff601c" : color} strokeWidth="2.8" fill="none"/>
-          <path d="M28 35 52 42" stroke="#e1e2e3" strokeWidth="4" strokeDasharray="2 2"/>
-          <path d="M76 50 91 54" stroke={color} strokeWidth="3" strokeDasharray="3 2"/>
-          <path d="M107 54 166 36" stroke="#40444a" strokeWidth="6" strokeDasharray="2 2"/>
-        </g>
-      ))}
+      <g transform="translate(42 11) skewX(-15) scale(.95 1)">
+        <use href="#scale-ink" y="12" stroke="#07092e" strokeWidth="20" />
+        <use href="#scale-ink" y="10" stroke="#fc257d" strokeWidth="14" />
+        <use href="#scale-ink" stroke="#08092a" strokeWidth="15" />
+        <use href="#scale-letters" y="3" fill="#3975c9" />
+        <use href="#scale-letters" fill="url(#scale-steel)" stroke="#fff" strokeWidth="1.5" />
+        <use href="#scale-up" fill="url(#scale-gold)" stroke="#fff69d" strokeWidth="1.5" />
+      </g>
     </svg>
   );
 }

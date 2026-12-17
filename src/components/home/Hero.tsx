@@ -1,39 +1,133 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { useState } from "react";
-import { ArrowRight, CircleHelp, Crosshair, Flag, Flame, Trophy } from "lucide-react";
-import { TEAMS } from "@/config/candidates";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, Crosshair, Flag, Flame, Layers3, Pause, Play, Trophy, Volume2, VolumeX } from "lucide-react";
 import { EVENTS } from "@/config/race";
 import { SITE } from "@/config/site";
+import { useMarket, useTeamRows } from "@/lib/market-context";
+import { fmtOdds, fmtDate } from "@/lib/format";
+import { oddsCheckDate } from "@/lib/market";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { Stripes } from "../Brand";
 import Modal from "../Modal";
-import Medallion from "../arena/Medallion";
+import Collection from "../arena/Medallion";
+import { useGame } from "../game/GameProvider";
+import Title from "../war/Title";
+import Circuit from "../war/Circuit";
+import { createAudio } from "../war/audio";
+import "../war/war.css";
 
 const guide = [
-  { Icon: Flag, title: "Follow the standings", body: `Polymarket prices show each lab’s chance of holding the #1 spot at the next checkpoint. Text Arena scores decide the result at noon ET. There are ${EVENTS.length} checkpoints in the race.` },
-  { Icon: Trophy, title: "Pick the top two", body: "Choose your finalists and the lab you think will take first place on December 31, 2027. Share your picks with friends for free. No wallet required." },
-  { Icon: Flame, title: "Track the burn", body: `Each lab has a Solana memecoin. Once the coins launch, a share of creator fees from the lab coins and the main coin will fund $${SITE.ticker} burns.` },
+  {Icon:Flag,title:"Race the clock",body:"Pick a lab’s machine, then steer through as many gold rings as you can in 24 seconds. Hit the center for bonus points. In Scale Up, stack servers and try to beat your best tower."},
+  {Icon:Trophy,title:"Pick the top two",body:"The real competition is decided by the Text Arena leaderboard. Polymarket prices track the next of "+EVENTS.length+" checkpoints. Pick your finalists for December 31, 2027. Arcade scores have no effect on the real results."},
+  {Icon:Flame,title:"Follow the six coins",body:"Each lab has a Solana memecoin. Once they launch, a share of creator fees from the five lab coins and the main coin will fund $"+SITE.ticker+" burns."},
 ];
+const colors=["#2af6c2","#ff6635","#ffda28","#55a2ff","#ff4caa"];
 
 export default function Hero() {
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideOpen,setGuideOpen]=useState(false);
+  const [gallery,showGallery]=useState(false);
+  const [pilot,choose]=useState(0);
+  const [racing,drive]=useState(false);
+  const [audio,sound]=useState(false);
+  const [paused,setPause]=useState<boolean|null>(null);
+  const [swaps,swap]=useState(0);
+  const reduced=useReducedMotion();
+  const still=paused??reduced;
+  const game=useGame();
+  const teams=useTeamRows();
+  const {oddsUrl,oddsEvent,oddsFailed}=useMarket();
+  const rack=useRef<ReturnType<typeof createAudio>|null>(null);
+  const controls=useRef<HTMLDivElement>(null);
+  function startRace(){
+    if(game.view==="open")game.setView("mini");
+    rack.current?.play("select");
+    drive(true);
+  }
+  useEffect(()=>{
+    const sync=()=>showGallery(location.hash==="#coins");
+    sync();
+    rack.current=createAudio();
+    window.addEventListener("hashchange",sync);
+    return ()=>{rack.current?.dispose();window.removeEventListener("hashchange",sync)};
+  },[]);
+  function closeGallery(){
+    showGallery(false);
+    if(location.hash==="#coins")history.replaceState(null,"",location.pathname+location.search);
+  }
+  function select(i:number){
+    if(i===pilot)return;
+    rack.current?.play("select");
+    choose(i);swap(s=>s+1);
+  }
+  function toggle(){
+    if(audio)rack.current?.disable();
+    else {rack.current?.enable();rack.current?.play("select");}
+    sound(!audio);
+  }
+  const play=(event:Parameters<ReturnType<typeof createAudio>["play"]>[0])=>rack.current?.play(event);
   return (
-    <section className="race-hero">
-      <div className="race-hero-art">
-        <Image src="/duel.webp" alt="" fill preload unoptimized />
-      </div>
-      <Medallion />
-      <div className="wrap">
-        <div className="eyebrow section-tag"><Stripes />The on-chain AI race</div>
-        <h1 className="font-display">AI Wars <span>2027</span></h1>
-        <p>{TEAMS.length === 5 ? "Five" : TEAMS.length} labs are racing to build the world’s #1 AI model. Track live odds and pick who takes the crown.</p>
-        <div className="race-hero-buttons">
-          <Link className="btn primary" href="/race/?view=pickem"><Crosshair size={18} />Make your picks</Link>
-          <button type="button" className="btn guide" onClick={() => setGuideOpen(true)}><CircleHelp size={18} />How it works</button>
+    <section className="arcade" data-still={still} style={{"--team":colors[pilot]} as CSSProperties}>
+      <Circuit pilot={pilot} racing={racing} reduce={reduced} play={play} exit={()=>drive(false)} scaleUp={game.toggle}
+        stopped={still||gallery||guideOpen||game.view==="open"} />
+      {swaps>0&&!still&&<div key={swaps} aria-hidden="true" className="pilot-wipe">
+        <i style={{backgroundPosition:pilot*25+"% 50%"}}/>
+        <b>{teams[pilot].name}</b>
+      </div>}
+      <div className="cabinet">
+        <div className="start-menu">
+          <h1><Title className="arcade-title"/></h1>
+          <div className="play-options">
+            <button type="button" className="race-now" onClick={startRace}>
+              <Play size={21} fill="currentColor" strokeWidth={3}/> Start race
+            </button>
+            <button type="button" className="game-now" aria-label="Play Scale Up" onClick={()=>{if(audio)toggle();game.toggle()}}>
+              <Layers3 size={23} strokeWidth={2.5}/>Scale Up
+            </button>
+          </div>
+          <div className="side-options">
+            <Link href="/race/?view=pickem"><Crosshair size={17}/>Make your picks</Link>
+            <i/>
+            <button className="guide" type="button" onClick={()=>setGuideOpen(true)}><CircleHelp size={17}/>How it works</button>
+          </div>
+        </div>
+        <div className="grid-deck">
+          <div className="deck-heading">
+            <h2><i/>Choose your pilot</h2>
+            <a className="arc-source" href={oddsUrl} target="_blank" rel="noopener noreferrer">
+              {oddsEvent&&!oddsFailed&&<i/>}<span>{oddsFailed?"Last known":oddsEvent?fmtDate(oddsCheckDate(oddsEvent),false):""} </span>win odds<span> · Polymarket</span> <ArrowUpRight size={14}/>
+            </a>
+            <div className="scene-tools">
+              <button type="button" onClick={toggle} title={audio?"Mute":"Enable sound"} aria-label={audio?"Mute sound":"Enable sound"} aria-pressed={audio}>{audio?<Volume2/>:<VolumeX/>}</button>
+              <button type="button" onClick={()=>setPause(!still)} aria-label={still?"Resume scene":"Pause scene"}>{still?<Play fill="currentColor"/>:<Pause fill="currentColor"/>}</button>
+            </div>
+          </div>
+          <div className="racers" role="group" aria-label="Choose a pilot" ref={controls}>
+            {teams.map((team,i)=>(
+              <button key={team.id} type="button" aria-pressed={i===pilot}
+                aria-label={"Race for "+team.name} style={{"--paint":colors[i],"--pos":i*25+"%"} as CSSProperties}
+                onPointerEnter={()=>play("hover")} onClick={()=>select(i)}
+                onKeyDown={e=>{
+                  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+                  e.preventDefault();
+                  const j=(i+(e.key==="ArrowLeft"?-1:1)+teams.length)%teams.length;
+                  select(j);controls.current?.querySelectorAll("button")[j]?.focus();
+                }}>
+                <span className="roster-cell">
+                  <span className="driver" aria-hidden="true"><i/></span>
+                  <span className="spec"><strong>{team.name}</strong>
+                    <span>{fmtOdds(team.odds)}</span>
+                  </span>
+                </span>
+                {pilot===i&&<span aria-hidden="true" className="player-one">1P</span>}
+              </button>
+            ))}
+          </div>
+          <a className="to-board" href="#standings">Live standings <ChevronDown size={16}/></a>
         </div>
       </div>
+      {gallery&&<Collection close={closeGallery}/>}
       {guideOpen && (
         <Modal label="How AI Wars works" onClose={() => setGuideOpen(false)}>
           <div className="eyebrow section-tag"><Stripes />AI Wars 2027</div>

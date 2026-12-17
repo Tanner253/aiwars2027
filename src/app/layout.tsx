@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   ...share(`${SITE.name} | $${SITE.ticker}`, description),
 };
 
-export const viewport: Viewport = { themeColor: "#090a0c", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#080918", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

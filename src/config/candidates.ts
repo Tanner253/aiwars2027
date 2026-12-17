@@ -35,11 +35,11 @@ const INK = "#07060b";
 
 // The five featured labs. Odds for every other named outcome are grouped separately.
 export const TEAMS: Team[] = [
-  { id: "openai", name: "OpenAI", school: "OpenAI", nickname: "San Francisco", abbr: "OAI", ticker: "OAIWIN", mint: "", status: "running", pm: ["OpenAI"], color: "#159e82", stripe: "#37cea9", on: SNOW },
-  { id: "anthropic", name: "Anthropic", school: "Anthropic", nickname: "San Francisco", abbr: "ANT", ticker: "ANTHWIN", mint: "", status: "running", pm: ["Anthropic"], color: "#ee926b", stripe: "#ee926b", on: INK },
-  { id: "google", name: "Google", school: "Google", nickname: "Mountain View", abbr: "GOO", ticker: "GOOGWIN", mint: "", status: "running", pm: ["Google"], color: "#fafafa", stripe: "#519aff", on: INK },
-  { id: "meta", name: "Meta", school: "Meta", nickname: "Menlo Park", abbr: "META", ticker: "METAWIN", mint: "", status: "running", pm: ["Meta"], color: "#2167ee", stripe: "#4d8dff", on: SNOW },
-  { id: "xai", name: "xAI", school: "xAI", nickname: "Palo Alto", abbr: "XAI", ticker: "XAIWIN", mint: "", status: "running", pm: ["xAI", "SpaceXAI"], color: "#050508", stripe: "#bfc5d1", on: SNOW },
+  { id: "openai", name: "OpenAI", school: "OpenAI", nickname: "San Francisco", abbr: "OAI", ticker: "OAIWIN", mint: "", status: "running", pm: ["OpenAI"], color: "#159e82", stripe: "#2af6c2", on: SNOW },
+  { id: "anthropic", name: "Anthropic", school: "Anthropic", nickname: "San Francisco", abbr: "ANT", ticker: "ANTHWIN", mint: "", status: "running", pm: ["Anthropic"], color: "#ee926b", stripe: "#ff794c", on: INK },
+  { id: "google", name: "Google", school: "Google", nickname: "Mountain View", abbr: "GOO", ticker: "GOOGWIN", mint: "", status: "running", pm: ["Google"], color: "#fafafa", stripe: "#ffda28", on: INK },
+  { id: "meta", name: "Meta", school: "Meta", nickname: "Menlo Park", abbr: "META", ticker: "METAWIN", mint: "", status: "running", pm: ["Meta"], color: "#2167ee", stripe: "#55a2ff", on: SNOW },
+  { id: "xai", name: "xAI", school: "xAI", nickname: "Palo Alto", abbr: "XAI", ticker: "XAIWIN", mint: "", status: "running", pm: ["xAI", "SpaceXAI"], color: "#050508", stripe: "#ff4caa", on: SNOW },
 ];
 
 // Still in the race for the crown.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Box, Pause, Play, Rotate3D, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, Rotate3D, X } from "lucide-react";
 import Link from "next/link";
 import { TEAMS } from "@/config/candidates";
 import { SITE } from "@/config/site";
@@ -11,7 +11,7 @@ import { useReducedMotion } from "@/lib/useReducedMotion";
 import { Emblem } from "../TeamBadge";
 import { SymbolMark } from "../Brand";
 import type { Design } from "./coinEngine";
-import { startSparks } from "./sparks";
+
 import "./arena.css";
 
 const main: Design = { name: "AI Wars", ticker: SITE.ticker, color: "#ff5b16", code: "AW" };
@@ -176,8 +176,8 @@ function Coin({ design, paused, inspect=false }: { design:Design; paused:boolean
   );
 }
 
-function Collection({ close }: { close:()=>void }) {
-  const [index, setIndex]=useState(0);
+export default function Collection({ close, initial=0 }: { close:()=>void; initial?:number }) {
+  const [index, setIndex]=useState(initial);
   const dialog=useRef<HTMLDialogElement>(null);
   const labs=useTeamRows();
   const design=designs[index];
@@ -213,43 +213,5 @@ function Collection({ close }: { close:()=>void }) {
         </footer>
       </article>
     </dialog>
-  );
-}
-
-export default function Medallion() {
-  const [open,setOpen]=useState(false);
-  const [paused,pause]=useState(false);
-  const reduced=useReducedMotion();
-  const sparks=useRef<HTMLCanvasElement>(null);
-  useEffect(()=>{
-    const sync=()=>setOpen(location.hash==="#coins");
-    sync();
-    window.addEventListener("hashchange",sync);
-    return ()=>window.removeEventListener("hashchange",sync);
-  },[]);
-  function closeGallery(){
-    setOpen(false);
-    if(location.hash==="#coins") history.replaceState(null,"",location.pathname+location.search);
-  }
-  useEffect(()=>{
-    if(reduced || paused || open) return;
-    return startSparks(sparks.current!);
-  },[paused,reduced,open]);
-  return (
-    <>
-      <canvas className="hot-air" ref={sparks} aria-hidden="true" />
-      <div className="hero-objects">
-        <button type="button" className="relic" onClick={()=>setOpen(true)} aria-label="Explore all six coins in 3D">
-          <Coin design={main} paused={paused||open}/>
-        </button>
-      </div>
-      <div className="arena-controls">
-        <button type="button" aria-label="View coins" onClick={()=>setOpen(true)}><Box size={15}/> <span>View coins</span></button>
-        {!reduced && <button type="button" aria-label={paused ? "Resume scene" : "Pause scene"} onClick={()=>pause(!paused)}>
-          {paused ? <Play size={13} fill="currentColor"/> : <Pause size={13} fill="currentColor"/>}
-        </button>}
-      </div>
-      {open && <Collection close={closeGallery} />}
-    </>
   );
 }

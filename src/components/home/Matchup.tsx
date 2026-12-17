@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { ArrowRight, Swords } from "lucide-react";
-import { isAlive } from "@/config/candidates";
+import { isAlive, TEAMS } from "@/config/candidates";
 import { fmtOdds } from "@/lib/format";
 import { useTeamRows } from "@/lib/market-context";
-import TeamBadge from "../TeamBadge";
 
 export default function Matchup() {
   const teams = useTeamRows().filter(isAlive).sort((a,b) => (b.odds ?? -1) - (a.odds ?? -1)).slice(0,2);
@@ -15,9 +15,9 @@ export default function Matchup() {
       <h2 className="eyebrow"><Swords size={18} color="var(--accent)"/> Head to head</h2>
       <div className="versus">
         {teams.map(team =>
-          <div key={team.id}>
-            <TeamBadge c={team} size={38} />
-            <span>{team.name}</span>
+          <div key={team.id} style={{ "--n": TEAMS.findIndex(t => t.id === team.id) } as CSSProperties}>
+            <div className="duel-portrait" aria-hidden="true"><span className="pilot-art" /></div>
+            <span className="font-narrow">{team.name}</span>
             <strong>{fmtOdds(team.odds)}</strong>
           </div>
         )}
