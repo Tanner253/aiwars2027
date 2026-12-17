@@ -9,6 +9,7 @@ import { DEMO, MAIN_KEY } from "@/lib/market";
 import { useMarket } from "@/lib/market-context";
 import { useNow } from "@/lib/useNow";
 import BurnCam from "./BurnCam";
+import BurnFeed from "./burns/BurnFeed";
 import BuyButton from "./BuyButton";
 import CopyAddress from "./CopyAddress";
 import PageHero from "./PageHero";
@@ -163,6 +164,7 @@ function MarketOverview() {
           />
         )}
       </div>
+      <div className="mt-5"><BurnFeed limit={6} /></div>
     </section>
   );
 }

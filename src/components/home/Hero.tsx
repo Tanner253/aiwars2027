@@ -144,7 +144,7 @@ export default function Hero() {
               </button>
             ))}
           </div>
-          <a className="to-board" href="#standings">Live standings <ChevronDown size={16}/></a>
+          <a className="to-board" href="#burns">Burns &amp; standings <ChevronDown size={16}/></a>
         </div>
       </div>
       {gallery&&<Collection close={closeGallery}/>}

@@ -18,6 +18,10 @@ export type TokenMarket = {
 
 export type Holders = { count: number; change24h: number | null };
 
+// One burn the claim process made. coin: "candidates" (lab coin fees), "main" ($AIWARS fees) or
+// "holdings" ($AIWARS the wallet already held).
+export type BurnEntry = { at: string; coin: string; amount: number; signature: string };
+
 export type EngineStats = {
   totalBurned: number;
   totalSolRouted: number;
@@ -34,6 +38,8 @@ export type EngineStats = {
   holders: Record<string, Holders>;
   // Every coin the creator wallet launched, oldest first (see lib/coins.ts).
   coins: LaunchedCoin[];
+  // The latest burns, newest first.
+  burnLog: BurnEntry[];
 };
 
 export type Odds = {
@@ -167,8 +173,18 @@ export function normalizeStats(raw: unknown): EngineStats | null {
       coins.push({ mint: c.mint, symbol: str(c.symbol), name: str(c.name), image: str(c.image) || null, main: c.main === true });
     }
   }
+  const burnLog: BurnEntry[] = [];
+  if (Array.isArray(r.burnLog)) {
+    for (const b of r.burnLog as Record<string, unknown>[]) {
+      const at = isoOrNull(b?.at);
+      const amount = numOrNull(b?.amount);
+      if (!at || amount === null || amount <= 0 || typeof b.signature !== "string") continue;
+      burnLog.push({ at, amount, coin: typeof b.coin === "string" ? b.coin : "", signature: b.signature });
+    }
+  }
   return {
     coins,
+    burnLog,
     totalBurned: num(r.totalBurned),
     totalSolRouted: num(r.totalSolRouted),
     solToBurn: num(r.solToBurn),
@@ -305,5 +321,14 @@ export function demoStats(): EngineStats {
     capturedAt: new Date(last).toISOString(),
     holders: {},
     coins: [],
+    burnLog: Array.from({ length: 8 }, (_, i) => {
+      const r = seeded(`burn:${i}`);
+      return {
+        at: new Date(last - i * cycle).toISOString(),
+        coin: i % 3 === 2 ? "main" : "candidates",
+        amount: Math.round(90_000 + r() ** 2 * 1_400_000),
+        signature: Array.from({ length: 88 }, () => "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"[Math.floor(r() * 58)]).join(""),
+      };
+    }),
   };
 }

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Box, Gamepad2, Menu, X } from "lucide-react";
+import { ArrowUpRight, Box, Flame, Gamepad2, Menu, X } from "lucide-react";
+import { fmtCompact } from "@/lib/format";
+import { useMarket } from "@/lib/market-context";
 import { SITE } from "@/config/site";
 import { Wordmark } from "./Brand";
 import { useGame } from "./game/GameProvider";
@@ -17,6 +19,7 @@ const norm = (p: string) => p.replace(/\/+$/, "") || "/";
 export default function Nav() {
   const path = norm(usePathname());
   const { view, toggle } = useGame();
+  const burned = useMarket().stats?.totalBurned ?? 0;
   const [menu, setMenu] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
@@ -52,6 +55,7 @@ export default function Nav() {
         <Link href="/" aria-label="AI Wars 2027 home" onClick={() => setMenu(false)}><Wordmark /></Link>
         <nav className="nav-links" aria-label="Main">{sections()}</nav>
         <div className="nav-actions">
+          {burned > 0 && <Link href="/#burns" className="burn-chip" title="$AIWARS burned so far" onClick={() => setMenu(false)}><Flame size={16} />{fmtCompact(burned)}<span> burned</span></Link>}
           {path==="/" ? <a href="#coins" className="btn play-btn coin-link" aria-label="View coins" onClick={()=>setMenu(false)}><Box size={18}/><span>Coin gallery</span></a> : <button type="button" className="btn play-btn" onClick={() => {setMenu(false); toggle()}} aria-label="Play Scale Up" aria-pressed={view === "open"}>
             <Gamepad2 size={19} /><span>Scale Up</span>
           </button>}

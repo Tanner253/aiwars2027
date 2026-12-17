@@ -94,3 +94,14 @@ body:has(.scale-mini) .site-footer { padding-bottom: calc(env(safe-area-inset-bo
   .nav-actions .btn.primary svg { display: none; }
   .nav-actions { gap: 3px; }
 }
+
+.burn-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; margin-right: 4px;
+  font: 650 15px/1 var(--font-narrow); text-transform: uppercase; letter-spacing: .02em; color: #ffd2bd;
+  background: linear-gradient(110deg, #3a1a1f, #24132a); border: 1px solid #ff774566;
+  font-variant-numeric: tabular-nums; transition: border-color .15s, color .15s;
+}
+.burn-chip svg { color: #ff7745; }
+.burn-chip:hover { border-color: #ff7745; color: white; }
+@media (max-width: 1180px) { .burn-chip span { display: none; } }
+@media (max-width: 420px) { .burn-chip { padding: 0 8px; font-size: 13px; gap: 4px; } }
