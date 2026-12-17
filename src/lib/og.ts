@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { SITE } from "@/config/site";
 
-// Share card for X / Telegram (public/og.png, 1200×630).
-export const OG_IMAGE = { url: "/og.png?v=6", width: 1200, height: 630, alt: `${SITE.name} · $${SITE.ticker} on pump.fun` };
+// Share card for X / Telegram (public/race-share.png, 1200×630).
+export const OG_IMAGE = { url: "/race-share.png", width: 1200, height: 630, alt: `${SITE.name} · The on-chain AI race` };
 
 // Next replaces (doesn't merge) openGraph/twitter per page, so every page builds both here.
 export function share(title: string, description: string): Pick<Metadata, "openGraph" | "twitter"> {

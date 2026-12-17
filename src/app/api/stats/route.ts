@@ -60,6 +60,6 @@ export async function GET() {
   const coins = Array.isArray(doc?.coins) ? (doc.coins as { mint?: string; main?: boolean }[]) : [];
   const mint = SITE.mainMint || coins.find((c) => c.main)?.mint;
   const burned = mint ? await burnedOnChain(mint) : null;
-  if (!doc && burned === null) return Response.json({ error: "no stats yet" }, { status: 404, headers: { "Cache-Control": CACHE } });
+  if (!doc && burned === null) return Response.json(null, { headers: { "Cache-Control": CACHE } });
   return Response.json({ ...doc, ...(burned === null ? {} : { totalBurned: burned }) }, { headers: { "Cache-Control": CACHE } });
 }

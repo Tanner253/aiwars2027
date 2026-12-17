@@ -1,6 +1,6 @@
 import type { BadgeKey } from "@/config/voters";
 
-// Small shield-framed glyphs for the 8 Fan Card badges.
+// Small hexagonal glyphs for the 8 Fan Card badges.
 const GLYPHS: Record<BadgeKey, React.ReactNode> = {
   // Early Access: a pass.
   REGISTERED: (
@@ -59,10 +59,14 @@ const GLYPHS: Record<BadgeKey, React.ReactNode> = {
 };
 
 export default function BadgeIcon({ k, lit, size = 28 }: { k: BadgeKey; lit: boolean; size?: number }) {
+  const color = !lit ? "#767980" : k === "PRESIDENT_ELECT" || k === "NOMINEE" ? "#ffc756" : k === "RUNNER_UP" ? "#cfd7e4" : "#ff783f";
   return (
-    <svg viewBox="0 0 24 28" width={size} height={(size * 28) / 24} aria-hidden="true" className={lit ? "" : "opacity-25 grayscale"}>
-      <path d="M2 1h20v17c0 4-5 7.5-10 9-5-1.5-10-5-10-9z" fill="var(--color-plate)" stroke="var(--color-snow)" strokeWidth="1.8" />
-      <g fill="none" stroke={lit ? "var(--color-sky)" : "var(--color-snow)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 32 36" width={size} height={size * 1.125} aria-hidden="true" color={color}>
+      <path d="M16 1 31 9.5v17L16 35 1 26.5v-17Z" fill={color} opacity=".16" />
+      <path d="M16 1 31 9.5v17L16 35 1 26.5v-17Z" fill="none" stroke={color} strokeWidth="1.2" opacity=".7" />
+      <path d="M1 9.5 16 1l15 8.5-2.6 1.6L16 4 3.6 11.1Z" fill={color} opacity=".6" />
+      <path d="M1 26.5 16 35l15-8.5-2.6-1.6L16 32 3.6 24.9Z" fill={color} />
+      <g transform="translate(1 3) scale(1.25)" fill="none" stroke={lit ? "#fff6ef" : color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         {GLYPHS[k]}
       </g>
     </svg>

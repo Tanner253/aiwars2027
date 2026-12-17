@@ -1,5 +1,4 @@
 import { TEAMS } from "@/config/candidates";
-import { GROUP_COINS } from "@/config/parties";
 import { SITE } from "@/config/site";
 
 // Contract addresses come from the crank: it finds every coin the creator wallet launched and
@@ -13,10 +12,6 @@ export type Mints = {
   byId: Record<string, string>;
   // Lab id → the launched coin's own ticker (shown instead of the config's).
   symbols: Record<string, string>;
-  // Group coin id (usa, china) → contract address.
-  groups: Record<string, string>;
-  // Every other coin the wallet launched (model coins, paired to a lab coin), oldest first.
-  others: LaunchedCoin[];
   // At least one coin is live.
   any: boolean;
 };
@@ -38,37 +33,25 @@ export function teamFor(coin: Pick<LaunchedCoin, "symbol" | "name">): string | n
   return longest(TEAMS.filter((c) => t && t.includes(norm(c.ticker))).map((c) => ({ id: c.id, len: c.ticker.length })));
 }
 
-// The group coins match on their exact ticker or name ("USAAI", "China AI") only.
-const groupFor = (coin: Pick<LaunchedCoin, "symbol" | "name">) =>
-  GROUP_COINS.find((g) => norm(coin.symbol) === norm(g.ticker) || norm(coin.name) === norm(g.name))?.id ?? null;
-
 // `coins` come oldest first; if a lab was launched twice the first coin wins (relaunches had
 // less traction). Addresses typed into the config win over both.
 export function resolveMints(coins: LaunchedCoin[]): Mints {
   let main = "";
   const byId: Record<string, string> = {};
   const symbols: Record<string, string> = {};
-  const groups: Record<string, string> = {};
   const symbolOf: Record<string, string> = {};
   for (const c of coins) {
     symbolOf[c.mint] = c.symbol.replace(/^\$/, "").toUpperCase();
     if (c.main) main ||= c.mint;
     else {
-      const g = groupFor(c);
-      if (g) groups[g] ||= c.mint;
-      else {
-        const id = teamFor(c);
-        if (id && !byId[id]) byId[id] = c.mint;
-      }
+      const id = teamFor(c);
+      if (id && !byId[id]) byId[id] = c.mint;
     }
   }
   if (SITE.mainMint) main = SITE.mainMint;
   for (const c of TEAMS) if (c.mint) byId[c.id] = c.mint;
-  for (const g of GROUP_COINS) if (g.mint) groups[g.id] = g.mint;
   for (const [id, mint] of Object.entries(byId)) if (symbolOf[mint]) symbols[id] = symbolOf[mint];
-  const taken = new Set([main, ...Object.values(byId), ...Object.values(groups)]);
-  const others = coins.filter((c) => !c.main && !taken.has(c.mint));
-  return { main, byId, symbols, groups, others, any: Boolean(main) || Object.keys(byId).length > 0 || Object.keys(groups).length > 0 };
+  return { main, byId, symbols, any: Boolean(main) || Object.keys(byId).length > 0 };
 }
 
 // Just the addresses typed into the config (before the crank's list loads).

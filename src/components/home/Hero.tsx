@@ -1,108 +1,55 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { useState } from "react";
+import { ArrowRight, CircleHelp, Crosshair, Flag, Flame, Trophy } from "lucide-react";
 import { TEAMS } from "@/config/candidates";
-import { CURRENT_STAGE, checkTime, stageLabel } from "@/config/race";
+import { EVENTS } from "@/config/race";
 import { SITE } from "@/config/site";
-import { fmtCompact, fmtNum, fmtUsd } from "@/lib/format";
-import { useMarket } from "@/lib/market-context";
-import { splitDuration, useNow } from "@/lib/useNow";
-import BuyButton from "../BuyButton";
-import { Chip, LiveDot, Note, StatBlock, Wrap } from "../ui";
-import Scoreboard from "./Scoreboard";
+import { Stripes } from "../Brand";
+import Modal from "../Modal";
 
-// A leaderboard drawn big and faint behind the hero: ranked bars, longest on top.
-function RankBars({ className = "" }: { className?: string }) {
-  const bars = [400, 340, 290, 220, 180, 140, 110, 80];
-  return (
-    <svg viewBox="0 0 460 560" className={className} fill="currentColor" aria-hidden="true">
-      {bars.map((w, i) => (
-        <g key={i}>
-          <rect x="0" y={20 + i * 66} width="34" height="40" rx="4" opacity="0.6" />
-          <rect x="46" y={20 + i * 66} width={w} height="40" rx="4" />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// The next crown: Dec 31, 2026 until it passes, then Dec 31, 2027.
-const CROWNS = [
-  { at: checkTime(SITE.titleDay), name: SITE.titleName, sub: "Thu, Dec 31, 2026 · noon ET" },
-  { at: Date.parse(SITE.gameDay), name: SITE.gameName, sub: "Fri, Dec 31, 2027 · noon ET" },
+const guide = [
+  { Icon: Flag, title: "Follow the standings", body: `Polymarket prices show each lab’s chance of holding the #1 spot at the next checkpoint. Text Arena scores decide the result at noon ET. There are ${EVENTS.length} checkpoints in the race.` },
+  { Icon: Trophy, title: "Pick the top two", body: "Choose your finalists and the lab you think will take first place on December 31, 2027. Share your picks with friends for free. No wallet required." },
+  { Icon: Flame, title: "Track the burn", body: `Each lab has a Solana memecoin. Once the coins launch, a share of creator fees from the lab coins and the main coin will fund $${SITE.ticker} burns.` },
 ];
 
 export default function Hero() {
-  const { markets, stats, mints, loaded, statsFailed, marketsFailed } = useMarket();
-  const now = useNow();
-  const caps = Object.values(markets).map((m) => m.marketCap);
-  const crown = CROWNS.find((c) => now === null || c.at > now) ?? CROWNS[1];
-  const days = now === null ? null : Math.max(0, splitDuration(crown.at - now).days);
-
-  const burned = !loaded ? null : stats ? (
-    <>
-      <span className="sm:hidden">{fmtCompact(stats.totalBurned)}</span>
-      <span className="hidden sm:inline">{fmtNum(stats.totalBurned)}</span>
-    </>
-  ) : statsFailed && mints.any ? (
-    "—"
-  ) : (
-    "Starts at launch"
-  );
-  const ecoCap = !loaded ? null : caps.length ? fmtUsd(caps.reduce((a, b) => a + b, 0)) : marketsFailed ? "—" : "Pre-launch";
-  const small = "text-[clamp(24px,2.6vw,32px)]";
-
+  const [guideOpen, setGuideOpen] = useState(false);
   return (
-    <section className="relative overflow-hidden border-b border-edge">
-      <RankBars className="pointer-events-none absolute -right-16 top-6 hidden h-[620px] -scale-x-100 text-royal/20 lg:block" />
-      <Wrap className="relative grid gap-10 pb-8 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center">
-        <div className="min-w-0">
-          <div className="flex flex-wrap gap-2">
-            <Chip tone="ink">
-              <LiveDot color="var(--color-snow)" /> {stageLabel(CURRENT_STAGE)}
-            </Chip>
-            <Chip>Text Arena #1 · checked at noon ET</Chip>
+    <section className="race-hero">
+      <div className="race-hero-art">
+        <Image src="/duel.webp" alt="" fill preload unoptimized />
+      </div>
+      <div className="wrap">
+        <div className="eyebrow section-tag"><Stripes />The on-chain AI race</div>
+        <h1 className="font-display">AI Wars <span>2027</span></h1>
+        <p>{TEAMS.length === 5 ? "Five" : TEAMS.length} labs are racing to build the world’s #1 AI model. Track live odds and pick who takes the crown.</p>
+        <div className="race-hero-buttons">
+          <Link className="btn primary" href="/race/?view=pickem"><Crosshair size={18} />Make your picks</Link>
+          <button type="button" className="btn guide" onClick={() => setGuideOpen(true)}><CircleHelp size={18} />How it works</button>
+        </div>
+      </div>
+      {guideOpen && (
+        <Modal label="How AI Wars works" onClose={() => setGuideOpen(false)}>
+          <div className="eyebrow section-tag"><Stripes />AI Wars 2027</div>
+          <h2 className="font-display mt-4 text-4xl">How it works</h2>
+          <ol className="my-6 grid gap-5">
+            {guide.map(({ Icon, title, body }) => (
+              <li key={title} className="flex gap-4">
+                <Icon className="mt-0.5 shrink-0 text-royal" size={21} />
+                <div><h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-relaxed text-fog">{body}</p></div>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link className="btn primary" href="/race/" onClick={() => setGuideOpen(false)}>Explore the race <ArrowRight size={16} /></Link>
+            <Link className="text-link" href="/aiwars/#how-it-works" onClick={() => setGuideOpen(false)}>How burns work <ArrowRight size={15}/></Link>
           </div>
-          <h1 className="mt-6 font-display text-[clamp(46px,6.6vw,100px)] leading-[0.9] tracking-[-0.02em]">
-            <span className="whitespace-nowrap">The AI race,</span>
-            <br />
-            <span className="hl whitespace-nowrap">on-chain.</span>
-          </h1>
-          <div aria-hidden="true" className="dashes mt-6 w-72 max-w-full" />
-          <p className="mt-6 max-w-xl text-lg text-fog sm:text-xl">
-            One coin per frontier lab and one each for the USA and China, all feeding ${SITE.ticker} on the road to the {SITE.gameName}.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-4">
-            <BuyButton size="lg" />
-            <Link href="/labs/" className="rounded-md border border-line/60 px-6 py-3.5 transition hover:border-sky hover:bg-plate hover:shadow-hard-sm">
-              <span className="font-narrow text-lg font-bold uppercase tracking-[0.06em]">See the leaderboard →</span>
-            </Link>
-          </div>
-          <Note className="mt-6 text-lg">
-            {TEAMS.length} labs · USA vs China · every trade burns ${SITE.ticker}
-          </Note>
-        </div>
-        <div className="min-w-0">
-          <Scoreboard />
-        </div>
-      </Wrap>
-      <Wrap className="relative pb-12">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatBlock
-            tone="ink"
-            label={`$${SITE.ticker} burned`}
-            value={burned ?? <span className="skeleton inline-block h-10 w-48 align-middle">loading</span>}
-            valueClass={typeof burned === "string" && burned.length > 3 ? small : undefined}
-          />
-          <StatBlock
-            tone="volt"
-            label="Total ecosystem marketcap"
-            value={ecoCap ?? <span className="skeleton inline-block h-10 w-40 align-middle">loading</span>}
-            valueClass={ecoCap === "Pre-launch" ? small : undefined}
-          />
-          <StatBlock tone="hoop" label={`Days to the ${crown.name}`} value={days === null ? "—" : days} sub={crown.sub} />
-        </div>
-      </Wrap>
+        </Modal>
+      )}
     </section>
   );
 }

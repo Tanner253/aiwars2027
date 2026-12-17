@@ -1,28 +1,24 @@
 import { Announcement, BuyBand } from "@/components/home/Bands";
-import ConferenceBar from "@/components/home/ConferenceBar";
-import EngineSteps from "@/components/home/EngineSteps";
+import Checkpoint from "@/components/Checkpoint";
 import Hero from "@/components/home/Hero";
-import Movers from "@/components/home/Movers";
-import Pairing from "@/components/home/Pairing";
-import Players from "@/components/home/Players";
-import TheField from "@/components/home/TheField";
-import Ticker from "@/components/home/Ticker";
-import TitleFavorites from "@/components/home/TitleFavorites";
+import Paddock from "@/components/home/Paddock";
+import Standings from "@/components/home/Standings";
+import Matchup from "@/components/home/Matchup";
+import "./home.css";
 
 export default function Home() {
   return (
     <>
-      <Ticker />
       <Hero />
-      <TheField />
-      <ConferenceBar />
-      <EngineSteps />
-      <Movers />
-      <Pairing />
-      <Announcement />
-      <Players />
-      <TitleFavorites />
-      <BuyBand />
+      <div className="wrap">
+        <Announcement />
+        <div className="overview">
+          <Standings />
+          <aside><Checkpoint /><Matchup /></aside>
+        </div>
+        <Paddock />
+        <BuyBand />
+      </div>
     </>
   );
 }

@@ -70,7 +70,7 @@ function xpost(d) {
   </g>
   ${headline("x5", 1005, 494, 26, "5 minutes", C.sky, "middle")}
   ${dashes(66, 540, 12, 16)}
-  ${note(66, 594, 28, d.lead || "10 labs · USA vs China · one #1 · Dec 31, 2027", C.snow)}
+  ${note(66, 594, 28, d.lead || "5 labs · one #1 · Dec 31, 2027", C.snow)}
   ${label(66, 638, 22, "AIWARS2027.FUN", C.fog)}
 </svg>`;
 }

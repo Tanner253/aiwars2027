@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
-// Pages are still prerendered as static HTML; the one exception is /api/stats, which reads the
-// crank's stats from MongoDB on Vercel.
+// Pages are static. Only the read-only market and stats endpoints run on demand.
 const nextConfig: NextConfig = {
   trailingSlash: true,
+  devIndicators: false,
   images: { unoptimized: true },
 };
 

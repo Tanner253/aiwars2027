@@ -3,9 +3,11 @@
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useState } from "react";
 
-// The Scale Up game lives in the root layout, so it stays open (or minimized to a pill) while the
-// visitor moves between pages. Its code is only downloaded the first time someone opens it.
-const ScaleUp = dynamic(() => import("./ScaleUp"), { ssr: false, loading: () => null });
+// Load on demand and stay mounted while minimized, even across navigation.
+const ScaleUp = dynamic(() => import("./ScaleUp"), {
+  ssr: false,
+  loading: () => <div role="status" className="panel fixed right-4 bottom-4 z-[60] px-5 py-3 text-sm">Loading Scale Up…</div>,
+});
 
 export type GameView = "closed" | "open" | "mini";
 type GameState = { view: GameView; toggle: () => void; setView: (v: GameView) => void };
@@ -14,16 +16,11 @@ const Ctx = createContext<GameState>({ view: "closed", toggle: () => {}, setView
 
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [view, setView] = useState<GameView>("closed");
-  // Mounted after the first open and kept mounted, so minimizing keeps the game and the score.
-  const [started, setStarted] = useState(false);
-  const toggle = useCallback(() => {
-    setStarted(true);
-    setView((v) => (v === "open" ? "mini" : "open"));
-  }, []);
+  const toggle = useCallback(() => setView((v) => v === "open" ? "mini" : "open"), []);
   return (
     <Ctx.Provider value={{ view, toggle, setView }}>
       {children}
-      {started && <ScaleUp view={view} setView={setView} />}
+      {view !== "closed" && <ScaleUp view={view} setView={setView} />}
     </Ctx.Provider>
   );
 }

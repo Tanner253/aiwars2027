@@ -1,159 +1,195 @@
 "use client";
 
+import { ArrowDown, ArrowRight, ArrowRightLeft, ArrowUpRight, ChevronDown, Flame, Wallet } from "lucide-react";
+import Link from "next/link";
+import { TEAMS } from "@/config/candidates";
 import { SITE } from "@/config/site";
-import { changeColor, fmtCompact, fmtDir, fmtNum, fmtSol, fmtUsd, timeAgo } from "@/lib/format";
+import { changeColor, fmtNum, fmtPct, fmtSol, fmtUsd, timeAgo } from "@/lib/format";
 import { DEMO, MAIN_KEY } from "@/lib/market";
 import { useMarket } from "@/lib/market-context";
 import { useNow } from "@/lib/useNow";
 import BurnCam from "./BurnCam";
 import BuyButton from "./BuyButton";
 import CopyAddress from "./CopyAddress";
-import { CycleTimer } from "./Countdown";
 import PageHero from "./PageHero";
-import SectionTitle from "./SectionTitle";
-import { Label, StatBlock, Wrap } from "./ui";
+
+const token = `$${SITE.ticker}`;
+const coins = TEAMS.length + 1;
+const heading = "font-display w-fit text-[clamp(30px,3vw,42px)] leading-tight";
+const link = "inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-[var(--accent)]";
+
+const steps = [
+  {
+    Icon: ArrowRightLeft,
+    title: "Trades generate fees",
+    body: `Buys and sells on pump.fun generate creator fees. All ${coins} coins share one creator wallet.`,
+  },
+  {
+    Icon: Wallet,
+    title: "The engine collects",
+    body: "Every five minutes, an automated process claims the fees and records how much each coin contributed.",
+  },
+  {
+    Icon: Flame,
+    title: "Buy and burn",
+    body: `The engine uses a portion of those fees to buy ${token} on the open market, then permanently removes the tokens from supply.`,
+  },
+];
+
+function HowItWorks({ mint }: { mint: string }) {
+  const questions = [
+    {
+      title: "How can I verify the burn total?",
+      answer: (
+        <>
+          Subtract the current supply on Solana from the original {fmtNum(SITE.totalSupply)} {token}.
+          {mint ? (
+            <a className={`${link} ml-2 text-snow`} href={`https://solscan.io/token/${mint}`} target="_blank" rel="noopener noreferrer">
+              Check on Solscan <ArrowUpRight size={15} />
+            </a>
+          ) : " The contract address and a link to Solscan will appear here at launch."}
+        </>
+      ),
+    },
+    {
+      title: `What if a coin trades against ${token}?`,
+      answer: `When a lab coin trades against ${token} instead of SOL, its creator fees arrive in ${token}. The engine can burn those tokens directly.`,
+    },
+    {
+      title: "Do I need to connect a wallet?",
+      answer: "No. You can track odds, token prices and burns here without connecting a wallet. Trading takes place on pump.fun.",
+    },
+  ];
+
+  return (
+    <section id="how-it-works" aria-labelledby="engine-title">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="engine-title" className={heading}>How it works</h2>
+        <Link href="/credits/" className={link}>Data sources <ArrowRight size={16} /></Link>
+      </div>
+      <ol className="panel grid divide-y divide-edge md:grid-cols-3 md:divide-x md:divide-y-0">
+        {steps.map(({ Icon, title, body }, i) => (
+          <li key={title} className="p-5 md:p-6 lg:p-8">
+            <div className="mb-4 flex items-center justify-between md:mb-7">
+              <Icon aria-hidden="true" size={28} strokeWidth={1.7} className="text-[var(--accent)]" />
+              <span className="eyebrow" aria-hidden="true">0{i + 1}</span>
+            </div>
+            <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-fog lg:text-[15px]">{body}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-4 divide-y divide-edge border-b border-edge">
+        {questions.map(({ title, answer }) => (
+          <details className="group" key={title}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-5 text-[15px] font-medium transition-colors hover:text-[var(--accent)] sm:text-base [&::-webkit-details-marker]:hidden">
+              {title}
+              <ChevronDown size={18} className="shrink-0 text-fog transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="max-w-3xl pb-5 text-sm leading-relaxed text-fog sm:text-[15px]">{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MarketOverview() {
+  const { markets, holders, mints, stats, marketsFailed, statsFailed } = useMarket();
+  const market = markets[MAIN_KEY];
+  const holder = holders[MAIN_KEY];
+  const now = useNow(30_000);
+  const dex = `https://dexscreener.com/solana/${mints.main}`;
+  const metrics = [
+    {
+      label: "Price",
+      value: fmtUsd(market?.priceUsd),
+      detail: market && <span className={changeColor(market.change24h)}>{fmtPct(market.change24h)} · 24h</span>,
+    },
+    { label: "Market cap", value: fmtUsd(market?.marketCap) },
+    { label: "24h volume", value: fmtUsd(market?.volume24h) },
+    { label: "Liquidity", value: fmtUsd(market?.liquidityUsd) },
+    {
+      label: "Holders",
+      value: fmtNum(holder?.count),
+      detail: holder?.change24h != null && (
+        <span className={changeColor(holder.change24h)}>
+          {holder.change24h > 0 ? "+" : ""}{fmtNum(holder.change24h)} · 24h
+        </span>
+      ),
+    },
+    { label: "Tokens burned", value: fmtNum(stats?.totalBurned) },
+    { label: "SOL routed", value: fmtSol(stats?.totalSolRouted) },
+    { label: "Buy and burn", value: fmtSol(stats?.solToBurn) },
+    {
+      label: "Cycles",
+      value: fmtNum(stats?.cycles),
+      detail: stats?.lastCycleAt && now !== null && `Last run ${timeAgo(stats.lastCycleAt, now)}`,
+    },
+  ];
+
+  return (
+    <section aria-labelledby="market-title">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="market-title" className={heading}>Market &amp; burns</h2>
+        {mints.main && !DEMO && (
+          <a className={link} href={dex} target="_blank" rel="noopener noreferrer">
+            DEX Screener <ArrowUpRight size={16} />
+          </a>
+        )}
+      </div>
+      {(marketsFailed || statsFailed) && (
+        <p role="status" className="mb-4 text-sm text-fog">
+          {marketsFailed && statsFailed ? "Market and burn" : marketsFailed ? "Market" : "Burn"} updates are unavailable. Showing the last known values where available.
+        </p>
+      )}
+      <div className="grid gap-5 xl:grid-cols-[1fr_1.15fr]">
+        <dl className={`panel grid grid-cols-2 gap-px overflow-hidden bg-edge sm:grid-cols-3 ${DEMO ? "xl:col-span-2" : ""}`}>
+          {metrics.map(({ label, value, detail }) => (
+            <div key={label} className="min-w-0 bg-plate p-4 max-sm:last:col-span-2 sm:px-5 sm:py-6">
+              <dt className="eyebrow">{label}</dt>
+              <dd className="mt-2 font-semibold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-lg">{value}</dd>
+              {detail && <dd className="mt-1 text-xs text-fog">{detail}</dd>}
+            </div>
+          ))}
+        </dl>
+        {mints.main && !DEMO && (
+          <iframe
+            title={`${token} price chart`}
+            src={`${dex}?embed=1&theme=dark&trades=0&info=0`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="panel h-full min-h-90 w-full sm:min-h-105"
+          />
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function MainToken() {
-  const { markets, holders, stats, mints, loaded } = useMarket();
-  const now = useNow();
-  const m = markets[MAIN_KEY];
-  const h = holders[MAIN_KEY];
+  const { mints, stats } = useMarket();
   const mint = mints.main;
-  const pre = !mint;
-  const burnedPct = stats ? (stats.totalBurned / SITE.totalSupply) * 100 : null;
-  const routed = stats?.totalSolRouted ?? 0;
-  const empty = pre ? "Soon" : loaded ? "—" : "";
-
+  const burnsStarted = !!mint && (stats?.totalBurned ?? 0) > 0;
   return (
     <>
       <PageHero
-        variant="volt"
-        kicker="The main coin"
-        title={`$${SITE.ticker}`}
-        titleClass="text-[clamp(40px,9vw,72px)] lg:text-[56px] xl:text-[80px]"
-        subtitle="Every lab coin's fees buy it and burn it. Watch the burn live."
-        aside={
-          <div className="w-full lg:w-[420px] xl:w-[520px]">
-            <BurnCam />
-          </div>
-        }
+        kicker={mint ? "Solana · Main coin" : "Coming soon on pump.fun"}
+        title={token}
+        subtitle={`A share of creator fees from ${TEAMS.length} lab coins and the main coin ${burnsStarted ? "funds" : "will fund"} ${token} buybacks and burns on Solana.`}
+        aside={<div className="max-w-[560px] lg:max-w-none"><BurnCam /></div>}
       >
-        <div className="mt-8 flex flex-col items-start gap-4">
-          <BuyButton size="hero" />
-          <CopyAddress address={mint} />
+        <div className="mt-6 flex flex-wrap items-center gap-4 max-[375px]:gap-2 max-[375px]:[&_.btn]:px-3 max-[375px]:[&_.btn]:text-[13px]">
+          {mint && <BuyButton size="hero" />}
+          <a className={mint ? link : "btn primary"} href="#how-it-works">How it works <ArrowDown size={16} /></a>
+          {!mint && <Link className="btn" href="/labs/">Explore coins <ArrowRight size={16} /></Link>}
         </div>
+        {mint && <div className="mt-5"><CopyAddress address={mint} /></div>}
       </PageHero>
-
-      <Wrap className="pt-14">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b-2 border-edge pb-6">
-          <div>
-            <Label className="text-sky">Market cap</Label>
-            <div className="font-display text-[clamp(44px,7vw,84px)] font-black leading-none tracking-[-0.01em] tabular-nums">{m ? fmtUsd(m.marketCap) : empty || "—"}</div>
-            {m && (
-              <div className={`mt-1 font-narrow text-lg font-bold tabular-nums ${changeColor(m.change24h)}`}>
-                {fmtDir(m.change24h)} <span className="text-snow/60">(24H)</span>
-              </div>
-            )}
-          </div>
-          <div className="text-right">
-            <Label className="text-snow/70">24H volume</Label>
-            <div className="font-display text-[clamp(34px,5vw,56px)] font-black leading-none tracking-[-0.01em] tabular-nums">{m ? fmtUsd(m.volume24h) : empty || "—"}</div>
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatBlock label="Price" value={m ? fmtUsd(m.priceUsd) : empty || "—"} valueClass="text-[clamp(20px,3vw,30px)] break-all" />
-          <StatBlock label="Liquidity" value={m ? fmtUsd(m.liquidityUsd) : empty || "—"} valueClass="text-[clamp(20px,3vw,30px)]" />
-          <StatBlock
-            label="Holders"
-            value={h ? fmtNum(h.count) : empty || "—"}
-            valueClass="text-[clamp(20px,3vw,30px)]"
-            sub={h?.change24h != null ? <span className={changeColor(h.change24h)}>{h.change24h > 0 ? "▲" : h.change24h < 0 ? "▼" : "•"} {fmtNum(Math.abs(h.change24h))} 24h</span> : undefined}
-          />
-          <StatBlock
-            tone="ink"
-            label="Supply burnt"
-            value={burnedPct !== null && (stats!.cycles > 0 || stats!.totalBurned > 0) ? `${burnedPct.toFixed(2)}%` : pre ? "Soon" : "—"}
-            valueClass="text-[clamp(20px,3vw,30px)]"
-            sub={stats && stats.totalBurned > 0 ? `${fmtCompact(stats.totalBurned)} $${SITE.ticker}` : undefined}
-          />
-        </div>
-
-        <div className="panel mt-8 overflow-hidden rounded-xl">
-          <div className="flex items-center justify-between border-b border-edge px-4 py-2.5">
-            <Label className="text-snow/80">Live chart</Label>
-            <Label className="text-snow/55">via DexScreener</Label>
-          </div>
-          {mint && !DEMO ? (
-            <iframe
-              title={`$${SITE.ticker} price chart`}
-              src={`https://dexscreener.com/solana/${mint}?embed=1&theme=light&trades=0&info=0`}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-[360px] w-full bg-plate sm:h-[480px]"
-            />
-          ) : (
-            <div className="relative h-[300px] overflow-hidden sm:h-[380px]">
-              <div aria-hidden="true" className="hatch absolute inset-0 opacity-50" />
-              <svg aria-hidden="true" className="absolute inset-0 h-full w-full text-snow/55" preserveAspectRatio="none" viewBox="0 0 400 200">
-                {[40, 80, 120, 160].map((y) => (
-                  <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="currentColor" strokeDasharray="4 6" />
-                ))}
-                <polyline points="0,170 50,160 90,165 140,130 190,138 240,96 290,104 340,62 400,40" fill="none" stroke="var(--color-royal)" strokeWidth="3" />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center px-6">
-                <div className="rounded-lg border-2 border-edge bg-plate px-6 py-4 text-center shadow-hard">
-                <div className="font-display font-black text-[clamp(28px,4vw,44px)] leading-none tracking-[-0.01em]">Chart goes live at launch</div>
-                <p className="mt-3 font-narrow font-bold uppercase tracking-[0.07em] text-snow/60">
-                  {DEMO ? "Hidden in preview mode" : `When $${SITE.ticker} trades on pump.fun`}
-                </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </Wrap>
-
-      <Wrap className="pt-16">
-        <SectionTitle
-          kicker="On-chain, every cycle"
-          title="Fee engine"
-          aside={
-            stats?.nextCycleAt ? (
-              <div className="font-narrow font-bold uppercase tracking-[0.06em] text-snow/70">
-                Next cycle in{" "}
-                <span className="text-sky">
-                  <CycleTimer next={stats.nextCycleAt} intervalMs={stats.cycleIntervalMs} />
-                </span>
-              </div>
-            ) : null
-          }
-        />
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <StatBlock tone="ink" label="SOL routed" value={stats && routed > 0 ? fmtSol(routed) : mints.any ? "—" : "Soon"} valueClass="text-[clamp(20px,3vw,30px)]" />
-          <StatBlock tone="hoop" label="To buy & burn" value={stats && routed > 0 ? fmtSol(stats.solToBurn) : "—"} valueClass="text-[clamp(20px,3vw,30px)]" />
-          <StatBlock label="To LP" value={stats && routed > 0 ? fmtSol(stats.solToLp) : "—"} valueClass="text-[clamp(20px,3vw,30px)]" />
-          <StatBlock label="To marketing" value={stats && routed > 0 ? fmtSol(stats.solToMarketing) : "—"} valueClass="text-[clamp(20px,3vw,30px)]" />
-        </div>
-        {stats && routed > 0 && (
-          <div className="mt-5 flex h-4 overflow-hidden rounded-full border-2 border-edge" role="img" aria-label="Where routed SOL went">
-            <span className="bg-down" style={{ width: `${(stats.solToBurn / routed) * 100}%` }} />
-            <span className="bg-royal" style={{ width: `${(stats.solToLp / routed) * 100}%` }} />
-            <span className="bg-royal-2" style={{ width: `${(stats.solToMarketing / routed) * 100}%` }} />
-          </div>
-        )}
-        <p className="mt-4 font-narrow text-sm font-bold uppercase tracking-[0.06em] text-snow/55">
-          {stats?.cycles ? `${fmtNum(stats.cycles)} cycles run` : "No cycles run yet"}
-          {stats?.lastCycleAt && now !== null ? ` · last ${timeAgo(stats.lastCycleAt, now)}` : ""}
-        </p>
-      </Wrap>
-
-      <section className="relative mt-16 overflow-hidden border-y-2 border-edge bg-royal py-12">
-        <div aria-hidden="true" className="hatch absolute inset-0 opacity-30" />
-        <Wrap className="relative flex justify-center">
-          <BuyButton size="hero" className="bg-plate" />
-        </Wrap>
-      </section>
+      <div className="wrap space-y-12 pt-9 sm:space-y-16 sm:pt-12">
+        {(mint || DEMO) && <MarketOverview />}
+        <HowItWorks mint={mint} />
+      </div>
     </>
   );
 }

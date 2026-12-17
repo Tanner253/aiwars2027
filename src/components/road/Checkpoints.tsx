@@ -1,106 +1,159 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, Check, ChevronDown, Crown, Flag, Trophy } from "lucide-react";
 import { TEAMS } from "@/config/candidates";
-import { EVENTS, STAGES, checkTime, type RaceEvent } from "@/config/race";
+import { CURRENT_STAGE, EVENTS, STAGES, checkTime, type RaceEvent } from "@/config/race";
 import { fmtDate, fmtOdds } from "@/lib/format";
-import { useTeamRows } from "@/lib/market-context";
+import { oddsCheckDate } from "@/lib/market";
+import { useMarket, useTeamRows } from "@/lib/market-context";
 import { useNow } from "@/lib/useNow";
+import Checkpoint from "../Checkpoint";
 import TeamBadge from "../TeamBadge";
 
-// Every checkpoint of the race, grouped by stage: who held #1 once a check is decided (from the
-// `result` in config/race.ts, e.g. "Google #1"), the next check highlighted, and a tally of who has
-// held the top spot most.
-const labIn = (result?: string) => (result ? TEAMS.find((t) => result.toLowerCase().includes(t.school.toLowerCase())) : undefined);
+const stages = STAGES.map((stage) => ({
+  ...stage,
+  events: EVENTS.filter((event) => event.stage === stage.id),
+})).filter((stage) => stage.events.length);
 
-function Cell({ e, next, favorite }: { e: RaceEvent; next: boolean; favorite?: { school: string; odds: number | null } }) {
-  const lab = labIn(e.result);
+const quarters = stages.filter((stage) => stage.events.length > 1);
+const leader = (result?: string) => TEAMS.find((team) => result?.toLowerCase().includes(team.school.toLowerCase()));
+
+function Standings() {
+  const wins = TEAMS.map((team) => ({
+    team,
+    count: EVENTS.filter((e) => leader(e.result)?.id === team.id).length,
+  })).filter((entry) => entry.count).sort((a, b) => b.count - a.count);
+
   return (
-    <li
-      className={`flex min-h-[92px] flex-col justify-between rounded-lg border p-3 ${
-        next ? "border-sky bg-plate-2 shadow-hard" : lab ? "border-edge bg-plate" : "border-edge bg-night-2"
-      }`}
-    >
-      <div className="flex items-baseline justify-between gap-2 font-narrow text-[12px] font-bold uppercase tracking-[0.06em]">
-        <span className={next ? "text-sky" : "text-snow/60"}>{e.date ? fmtDate(e.date) : (e.when ?? "TBD")}</span>
-        {next && <span className="animate-pulse text-sky">● Next</span>}
+    <section className="panel race-tally">
+      <div className="flex items-center gap-3">
+        <Trophy size={20} color="var(--accent)" />
+        <h2 className="text-lg font-semibold tracking-tight">Times at #1</h2>
       </div>
-      <div className="mt-1 text-sm font-semibold leading-tight">{e.title}</div>
-      {lab ? (
-        <div className="mt-2 flex items-center gap-2">
-          <TeamBadge c={lab} size={26} />
-          <span className="font-display text-base leading-none">{lab.school}</span>
-          <span className="ml-auto font-mono text-xs text-sky">#1</span>
-        </div>
-      ) : e.result ? (
-        <div className="mt-2 font-narrow text-sm font-bold uppercase text-sky">{e.result}</div>
-      ) : next && favorite ? (
-        <div className="mt-2 font-narrow text-[12px] font-bold uppercase tracking-[0.05em] text-snow/70">
-          Favorite: <span className="text-snow">{favorite.school}</span> {fmtOdds(favorite.odds)}
-        </div>
+      {wins.length ? (
+        <ol className="mt-3 divide-y divide-edge">
+          {wins.map(({ team, count }) => (
+            <li key={team.id}>
+              <Link href={`/labs/#${team.id}`} className="flex items-center gap-3 py-3 text-sm font-medium hover:text-[var(--accent)]">
+                <TeamBadge c={team} size={30} /> {team.name}
+                <span className="ml-auto font-mono">{count}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       ) : (
-        <div className="mt-2 font-display text-lg leading-none text-snow/25">?</div>
+        <p className="mt-2 text-sm leading-relaxed text-fog">Each time a lab leads Text Arena at a checkpoint, it earns a spot here.</p>
       )}
-    </li>
+    </section>
   );
 }
 
-export default function Checkpoints() {
-  const now = useNow();
-  const rows = useTeamRows();
-  const favorite = [...rows].filter((r) => r.odds !== null).sort((a, b) => b.odds! - a.odds!)[0];
-  const next = now === null ? null : EVENTS.find((e) => e.date && !e.result && checkTime(e.date) > now);
+function Favorite() {
+  const { oddsEvent, oddsUrl } = useMarket();
+  const favorite = useTeamRows().filter((lab) => lab.odds !== null).sort((a, b) => b.odds! - a.odds!)[0];
+  if (!favorite || !oddsEvent) return null;
+  return (
+    <a href={oddsUrl} target="_blank" rel="noreferrer" className="panel race-favorite">
+      <span className="eyebrow flex items-center justify-between gap-2">
+        {fmtDate(oddsCheckDate(oddsEvent))} favorite · Polymarket <ArrowUpRight size={16} />
+      </span>
+      <span className="mt-3 flex items-center gap-3 text-lg font-semibold tracking-tight">
+        <TeamBadge c={favorite} size={36} /> {favorite.name}
+        <span className="ml-auto font-mono text-base">{fmtOdds(favorite.odds)}</span>
+      </span>
+    </a>
+  );
+}
 
-  const tally = new Map<string, number>();
-  for (const e of EVENTS) {
-    const lab = labIn(e.result);
-    if (lab) tally.set(lab.id, (tally.get(lab.id) ?? 0) + 1);
-  }
-  const held = [...tally.entries()].sort((a, b) => b[1] - a[1]).map(([id, n]) => ({ lab: TEAMS.find((t) => t.id === id)!, n }));
+function Result({ event, now, next }: { event: RaceEvent; now: number; next: boolean }) {
+  const lab = leader(event.result);
+  if (lab) return (
+    <Link className="race-winner" href={`/labs/#${lab.id}`}>
+      <TeamBadge c={lab} size={24} />{lab.school} <span className="sr-only">at #1</span>
+    </Link>
+  );
+  if (event.result) return <span className="text-sm">{event.result}</span>;
+  if (next) return <span className="race-next">Next</span>;
+  return <span className="text-xs text-fog">{event.date && checkTime(event.date) <= now ? "Pending" : "Scheduled"}</span>;
+}
+
+export default function Checkpoints() {
+  const now = useNow(15_000) ?? 0;
+  const next = EVENTS.find((e) => e.date && !e.result && checkTime(e.date) > now);
+  const [open, setOpen] = useState(() => quarters.filter((stage) => stage.events.some((e) => !e.result)).slice(0, 1).map((s) => s.id));
+  const allOpen = open.length === quarters.length;
 
   return (
-    <div>
-      <div className="mb-6">
-        <h2 className="font-display text-[clamp(30px,4.6vw,56px)] leading-none">Every checkpoint</h2>
-        <p className="mt-2 max-w-2xl text-snow/75">
-          The Text Arena leaderboard is checked at noon ET on the 15th and the last day of every month. Here is who held #1 at each check, and who&apos;s favored at the next one.
-        </p>
-      </div>
-
-      <div className="mb-8 flex flex-wrap items-center gap-3 rounded-lg border border-edge bg-plate px-4 py-3">
-        <span className="font-narrow text-sm font-bold uppercase tracking-[0.08em] text-sky">Times at #1</span>
-        {held.length ? (
-          held.map(({ lab, n }) => (
-            <Link key={lab.id} href={`/labs/#${lab.id}`} className="flex items-center gap-2 rounded-md border border-edge bg-night px-2 py-1 hover:border-sky">
-              <TeamBadge c={lab} size={22} />
-              <span className="font-semibold">{lab.school}</span>
-              <span className="font-mono text-sm text-sky">×{n}</span>
-            </Link>
-          ))
-        ) : (
-          <span className="text-snow/70">No checkpoint decided yet. The first is the 2026 crown, Dec 31 at noon ET.</span>
-        )}
-      </div>
-
-      <div className="space-y-8">
-        {STAGES.map((s) => {
-          const list = EVENTS.filter((e) => e.stage === s.id);
-          if (!list.length) return null;
-          return (
-            <section key={s.id}>
-              <div className="mb-3 flex flex-wrap items-baseline gap-x-3">
-                <h3 className="font-display text-2xl leading-none">{s.label}</h3>
-                <span className="font-narrow text-sm font-bold uppercase tracking-[0.08em] text-snow/55">{s.when}</span>
-              </div>
-              <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                {list.map((e) => (
-                  <Cell key={e.id} e={e} next={next?.id === e.id} favorite={favorite} />
-                ))}
-              </ol>
-            </section>
-          );
-        })}
-      </div>
+    <div className="race-grid">
+      <section className="panel race-season">
+        <header>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="race-title font-display">Season timeline</h2>
+            <button className="race-action" type="button" onClick={() => setOpen(allOpen ? [] : quarters.map((s) => s.id))}>
+              {allOpen ? "Collapse all" : "Expand all"}
+            </button>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-fog">We record the top lab on Text Arena at noon ET on the 15th and last day of each month.</p>
+        </header>
+        <ol>
+          {stages.map((stage) => {
+            const current = stage.id === CURRENT_STAGE;
+            const closed = stage.events.every((e) => e.result);
+            const expanded = open.includes(stage.id);
+            const single = stage.events.length === 1;
+            const Icon = single ? Crown : closed ? Check : Flag;
+            return (
+              <li key={stage.id} className="race-stage" aria-current={current ? "step" : undefined}>
+                <span className="race-marker"><Icon size={17} /></span>
+                {single ? (
+                  <div className="race-stage-title">
+                    <div>
+                      <h3>{stage.short}</h3>
+                      <p>{stage.when}</p>
+                    </div>
+                    <Result event={stage.events[0]} now={now} next={next?.id === stage.events[0].id} />
+                  </div>
+                ) : (
+                  <>
+                    <h3>
+                      <button
+                        type="button"
+                        className="race-stage-title"
+                        aria-expanded={expanded}
+                        aria-controls={stage.id}
+                        onClick={() => setOpen(expanded ? open.filter((id) => id !== stage.id) : [...open, stage.id])}
+                      >
+                        <span>
+                          {stage.label}
+                          <span className="block mt-0.5 text-xs font-normal text-fog">{stage.when} · {stage.events.length} checkpoints</span>
+                        </span>
+                        {next?.stage === stage.id && !expanded && <span className="race-next ml-auto">Next</span>}
+                        <ChevronDown size={18} />
+                      </button>
+                    </h3>
+                    <ol id={stage.id} hidden={!expanded}>
+                      {stage.events.map((event) => (
+                        <li key={event.id} className="race-stop">
+                          <span className="font-mono text-xs text-fog">{event.date ? fmtDate(event.date) : event.when ?? "TBD"}</span>
+                          <span>{event.title}</span>
+                          <Result event={event} now={now} next={event.id === next?.id} />
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <aside className="race-aside">
+        <Checkpoint compact />
+        <Favorite />
+        <Standings />
+      </aside>
     </div>
   );
 }

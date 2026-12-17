@@ -1,0 +1,100 @@
+.duel { padding-top: clamp(24px, 3vw, 42px); }
+.duel-table {
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse 46% 95% at 16% 0%, color-mix(in srgb, var(--first) 14%, transparent), transparent),
+    radial-gradient(ellipse 46% 95% at 84% 0%, color-mix(in srgb, var(--second) 14%, transparent), transparent);
+}
+.duel-table table { width: 100%; table-layout: fixed; text-align: center; font-variant-numeric: tabular-nums; }
+.duel-center { width: clamp(98px, 17vw, 200px); }
+.duel-table thead :is(th,td) { padding-top: 24px; }
+.duel-table thead .btn { min-height: 0; height: 38px; width: 38px; padding: 0; border-radius: 50%; }
+.duel-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 14px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 7px 14px 7px 8px;
+  transition: background .16s, border-color .16s;
+}
+.duel-picker:hover { background: #ffffff08; border-color: #ffffff26; }
+.duel-picker:focus-within, .duel-plot:has(input:focus-visible) { outline: 2px solid #ff935f; outline-offset: 3px; }
+.duel-picker > span:last-of-type {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(20px,2vw,26px);
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.duel-picker > span:last-of-type svg { color: #bcc0c8; }
+.duel-picker select { position: absolute; inset: 0; width: 100%; opacity: 0; }
+.duel-table tbody tr + tr { border-top: 1px solid var(--color-edge); }
+.duel-table tbody td { padding-block: 13px; }
+.duel-table tbody tr:first-child td { padding: 9px 0 25px; }
+.duel-table .font-display { display: inline-block; font-size: clamp(43px,5vw,72px); }
+.duel-table tbody .text-link { min-height: 30px; }
+.duel-history { margin-top: 20px; padding: clamp(20px, 2.4vw, 34px); }
+.duel-history h2 { font-size: clamp(26px, 2.2vw, 33px); }
+.duel-range { display: flex; gap: 2px; padding: 3px; background: #090a0c; border: 1px solid var(--color-edge); border-radius: 9px; }
+.duel-range button {
+  min-width: 52px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--color-fog);
+  border-radius: 6px;
+}
+.duel-range button:hover { color: #fff; }
+.duel-range button[aria-pressed=true] { background: #292b31; color: white; }
+.duel-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; font-size: 14px; }
+.duel-legend > span { display: inline-flex; align-items: center; gap: 7px; color: #d3d4da; }
+.duel-legend i { width: 17px; border-top: 3px solid; }
+.duel-legend span:nth-child(2) i { border-top-style: dashed; }
+.duel-legend strong { color: white; font-weight: 600; font-variant-numeric: tabular-nums; }
+.duel-legend time { margin-left: auto; font: 12px var(--font-mono); color: var(--color-fog); }
+.duel-plot { position: relative; height: clamp(180px,19vw,260px); margin: 32px 8px 36px 56px; isolation: isolate; }
+.duel-plot svg, .duel-plot input { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.duel-plot input { opacity: 0; cursor: crosshair; }
+.duel-crosshair { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #ffffff65; }
+.duel-marker { position: absolute; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #111; transform: translate(-50%,-50%); }
+.duel-gridline, .duel-axis { position: absolute; width: 100%; font: 11px var(--font-mono); color: var(--color-fog); }
+.duel-gridline { height: 1px; background: #ffffff12; }
+.duel-gridline span { position: absolute; right: calc(100% + 12px); transform: translateY(-50%); }
+.duel-axis { top: calc(100% + 15px); }
+.duel-axis span { position: absolute; white-space: nowrap; transform: translateX(-50%); }
+.duel-axis span:first-child { transform: none; }
+.duel-axis span:last-child { transform: translateX(-100%); }
+@media(max-width: 780px) {
+  .duel-legend time { margin-left: 0; flex-basis: 100%; }
+}
+@media(max-width: 640px) {
+  .duel-center { width: 74px; }
+  .duel-table thead :is(th,td) { padding-top: 16px; }
+  .duel-picker { flex-direction: column; gap: 7px; padding: 0; }
+  .duel-picker > span:last-of-type { font-size: 15px; gap: 3px; }
+  .duel-picker > span:last-of-type svg { width: 14px; }
+  .duel-table tbody th { font-size: 10px; letter-spacing: .02em; }
+  .duel-table tbody td { padding-block: 12px; font-size: 14px; }
+  .duel-table tbody tr:first-child td { padding-block: 12px 18px; }
+  .duel-table .font-display { font-size: clamp(28px, 8.8vw, 40px); }
+  .duel-table tbody .text-link { font-size: 12px; gap: 3px; }
+  .duel-history { padding: 15px; }
+  .duel-legend { gap: 10px; font-size: 12px; }
+  .duel-legend > span { gap: 4px; }
+  .duel-legend time { font-size: 11px; }
+  .duel-plot { margin-left: 43px; }
+  .duel-gridline, .duel-axis { font-size: 10px; }
+  .duel-gridline span { right: calc(100% + 6px); }
+  .duel-axis span:not(:first-child,:last-child,:nth-child(4)) { display: none; }
+  .duel-axis:has(:last-child:nth-child(5)) span:nth-child(4) { display: none; }
+  .duel-axis:has(:last-child:nth-child(5)) span:nth-child(3) { display: block; }
+}
+@media(max-width: 370px) {
+  .duel-picker > span:last-of-type { font-size: 13px; }
+  .duel-history h2 { font-size: 23px; }
+  .duel-range button { min-width: 42px; padding: 7px 8px; }
+}

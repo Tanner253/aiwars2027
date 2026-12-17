@@ -36,7 +36,8 @@ export function fmtDir(n: number | null | undefined) {
 export function fmtOdds(p: number | null | undefined) {
   if (!isNum(p)) return "—";
   const pct = p * 100;
-  return pct < 1 ? `${pct.toFixed(1)}%` : `${pct.toFixed(pct < 10 ? 1 : 0)}%`;
+  if (pct > 0 && pct < 0.01) return "<0.01%";
+  return `${Number(pct.toFixed(pct < 1 ? 2 : 1))}%`;
 }
 
 // Probability change 0–1 scale → "▲ 2.1 pts"

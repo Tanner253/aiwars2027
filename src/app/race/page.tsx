@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { share } from "@/lib/og";
 import RoadView from "@/components/RoadView";
 
-const description = "The road to the 2027 crown: every leaderboard checkpoint, who held #1, the calendar, and your Pick'em for the top two labs.";
+const description = "Follow every Text Arena checkpoint, save race dates to your calendar, and predict the top two AI labs for the 2027 crown.";
 
 export const metadata: Metadata = {
   title: "The Race",

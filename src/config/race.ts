@@ -29,7 +29,6 @@ export type RaceEvent = {
   // Shown when date is null, e.g. "May".
   when?: string;
   place: string;
-  conference?: "USA" | "CHINA";
   // e.g. "Google #1". Presence marks the checkpoint as decided.
   result?: string;
 };

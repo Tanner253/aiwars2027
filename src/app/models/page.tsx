@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { share } from "@/lib/og";
-import PlayersView from "@/components/PlayersView";
+import CompareView from "@/components/CompareView";
 
-const description = "Every model coin, paired to its lab's coin: market cap, 24h moves and volume.";
+const description = "Compare two labs’ odds of finishing first on Text Arena, with daily changes and a week of Polymarket odds.";
 
 export const metadata: Metadata = {
-  title: "The Models",
+  title: "Head to head",
   description,
-  ...share("The Models | AI Wars 2027", description),
+  ...share("Head to head | AI Wars 2027", description),
 };
 
-export default function ModelsPage() {
-  return <PlayersView />;
+export default function ComparePage() {
+  return (
+    <Suspense fallback={<div className="wrap py-16 text-fog" role="status">Loading comparison…</div>}>
+      <CompareView />
+    </Suspense>
+  );
 }

@@ -8,6 +8,11 @@
     "start": "next start"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "lucide-react": "^1.94.0",
     "mongodb": "^7.10.0",
     "next": "^16.4.6",
     "react": "^19.3.1",

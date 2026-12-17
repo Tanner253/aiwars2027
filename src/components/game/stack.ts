@@ -32,6 +32,7 @@ export type World = {
   bestCombo: number;
   over: boolean;
   overReason: string;
+  endedAt: number;
   // Camera height (in blocks) and a short flash after a perfect.
   cam: number;
   flash: number;
@@ -52,6 +53,7 @@ export function newGame(): World {
     bestCombo: 0,
     over: false,
     overReason: "",
+    endedAt: 0,
     cam: 0,
     flash: 0,
     pop: null,
@@ -61,8 +63,8 @@ export function newGame(): World {
 
 export const height = (w: World) => w.stack.length - 1;
 
-// Advance the world by dt seconds. Returns "over" on the frame the run ends.
-export function step(w: World, dt: number): "over" | null {
+// Advance the world by dt seconds.
+export function step(w: World, dt: number) {
   w.t += dt;
   if (!w.over) {
     const c = w.cur;
@@ -99,7 +101,6 @@ export function step(w: World, dt: number): "over" | null {
     w.pop.t += dt;
     if (w.pop.t > 0.9) w.pop = null;
   }
-  return null;
 }
 
 // Drop the moving block. Returns "over" when it misses the stack.
@@ -115,6 +116,7 @@ export function drop(w: World, motion: boolean): "over" | "perfect" | "cut" | nu
   if (overlap <= 0) {
     w.falling.push({ x: c.x, w: c.w, y, vy: 0, vx: c.dir * 8, rot: 0, vr: c.dir * 1.6, life: 2.4 });
     w.over = true;
+    w.endedAt = w.t;
     w.overReason = "Missed the stack";
     return "over";
   }
@@ -159,7 +161,7 @@ export function drop(w: World, motion: boolean): "over" | "perfect" | "cut" | nu
 
 export type Kit = { color: string; stripe: string; on: string; abbr: string };
 
-// Draws a frame. Screen y = floor at the bottom, the camera following the top of the stack.
+// The tallest visible stack always leaves room for the score above and controls below.
 export function createRenderer() {
   let W = 0;
   let H = 0;
@@ -170,134 +172,157 @@ export function createRenderer() {
       H = h;
       dpr = d;
     },
-    frame(ctx: CanvasRenderingContext2D, w: World, kit: Kit, font: string, motion: boolean, dim = false) {
+    frame(ctx: CanvasRenderingContext2D, w: World, kit: Kit, font: string, motion: boolean) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const unit = W / (FIELD + 16);
-      const bh = Math.max(14, Math.min(30, H / 15));
       const ox = unit * 8;
-      const floor = H - bh * 2.2;
-      const sy = (y: number) => floor - (y - w.cam) * bh;
+      const floor = H - (H < 500 ? 38 : 50);
+      const bh = Math.min(36, floor / 13);
+      const sy = (y: number) => floor - (1 + y - w.cam) * bh;
+      const flash = motion ? w.flash : 0;
 
-      // Background: night, a violet glow, a grid that scrolls with the camera.
-      ctx.fillStyle = "#07060b";
+      // Warm overhead lights, camera-tracked grid and track markings.
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#222125");
+      bg.addColorStop(0.35, "#111215");
+      bg.addColorStop(1, "#0d0e11");
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
-      const g = ctx.createRadialGradient(W / 2, H * 0.15, 10, W / 2, H * 0.15, H * 0.9);
-      g.addColorStop(0, `rgba(109,53,255,${0.28 + w.flash * 0.25})`);
-      g.addColorStop(1, "rgba(109,53,255,0)");
-      ctx.fillStyle = g;
+      const glow = ctx.createRadialGradient(W / 2, 0, 1, W / 2, 0, Math.max(H * .4, W * .5));
+      glow.addColorStop(0, "rgba(255,96,28," + (0.18 + flash * .16) + ")");
+      glow.addColorStop(1, "rgba(255,96,28,0)");
+      ctx.fillStyle = glow;
       ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+
+      ctx.strokeStyle = "#ffffff0a";
       ctx.lineWidth = 1;
-      const step = 32;
-      const off = ((w.cam * bh) % step + step) % step;
       ctx.beginPath();
-      for (let x = (W / 2) % step; x < W; x += step) {
-        ctx.moveTo(x + 0.5, 0);
-        ctx.lineTo(x + 0.5, H);
+      for (let x = (W / 2) % 32; x < W; x += 32) {
+        ctx.moveTo(x + .5, 0);
+        ctx.lineTo(x + .5, H);
       }
-      for (let y = off; y < H; y += step) {
-        ctx.moveTo(0, y + 0.5);
-        ctx.lineTo(W, y + 0.5);
+      for (let y = sy(0) % 32; y < H; y += 32) {
+        ctx.moveTo(0, y + .5);
+        ctx.lineTo(W, y + .5);
       }
       ctx.stroke();
-
-      // The floor: a server-room plinth.
-      const fy = sy(0) + bh;
-      if (fy < H) {
-        ctx.fillStyle = "#13101c";
-        ctx.fillRect(0, fy, W, H - fy);
-        ctx.fillStyle = "#35e8d5";
-        ctx.fillRect(0, fy, W, 2);
+      ctx.fillStyle = "#ffffff45";
+      for (let i = Math.floor(w.cam); i < w.cam + 10; i++) {
+        const length = i % 3 ? 6 : 13;
+        ctx.fillRect(0, sy(i), length, 1);
+        ctx.fillRect(W - length, sy(i), length, 1);
+      }
+      const base = sy(0) + bh;
+      if (base < H) {
+        ctx.fillStyle = "#191a1f";
+        ctx.fillRect(0, base, W, H - base);
+        ctx.fillStyle = "#ff601c";
+        ctx.fillRect(0, base, W, 2);
       }
 
-      const drawBlock = (x: number, y: number, bw: number, alpha = 1, perfect = false, label = "") => {
-        const px = ox + x * unit;
-        const py = sy(y);
-        const pw = bw * unit;
-        if (py > H + bh || py < -bh) return;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = kit.color;
-        ctx.fillRect(px, py, pw, bh - 2);
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.fillRect(px, py + (bh - 2) * 0.62, pw, (bh - 2) * 0.38);
-        ctx.fillStyle = kit.stripe;
-        ctx.fillRect(px, py, Math.min(pw, 4), bh - 2);
-        // Status lights.
-        if (pw > 34) {
-          ctx.fillStyle = perfect ? "#35e8d5" : kit.on;
-          for (let i = 0; i < 3; i++) ctx.fillRect(px + 9 + i * 7, py + (bh - 2) / 2 - 2, 4, 4);
+      // Each layer is a server rack with a lit rail, cooling vents and status lights.
+      function rack(x: number, y: number, width: number, active: boolean, label = "", perfect = false) {
+        if (y > H || y < -bh) return;
+        const h = bh - 2;
+        ctx.save();
+        ctx.translate(x, y);
+        const face = ctx.createLinearGradient(0, 0, 0, h);
+        if (active) {
+          face.addColorStop(0, "#ff935a");
+          face.addColorStop(.5, "#ff6825");
+          face.addColorStop(1, "#df4300");
+        } else {
+          face.addColorStop(0, "#40444e");
+          face.addColorStop(.5, "#282a30");
+          face.addColorStop(1, "#1e2025");
         }
-        if (label && pw > 70) {
-          ctx.fillStyle = kit.on;
-          ctx.globalAlpha = alpha * 0.75;
-          ctx.font = `700 ${Math.round(bh * 0.5)}px ${font}`;
+        ctx.fillStyle = face;
+        ctx.fillRect(0, 0, width, h);
+        ctx.fillStyle = active ? "#ffcc97" : perfect ? "#ffe09a" : kit.color;
+        ctx.fillRect(0, 0, width, Math.min(3, h / 5));
+        const light = active ? "#20120c" : perfect ? "#ffe09a" : "#f5f7ff";
+        if (width > 28 && h >= 10) {
+          ctx.fillStyle = light;
+          for (let i = 0; i < 3; i++) ctx.fillRect(7 + i * 5, h / 2, 3, 3);
+        }
+        if (label && width > 82 && h >= 14) {
+          ctx.fillStyle = light;
+          ctx.font = "bold " + Math.min(12, h * .6) + "px monospace";
           ctx.textAlign = "right";
           ctx.textBaseline = "middle";
-          ctx.fillText(label, px + pw - 8, py + (bh - 2) / 2 + 1);
+          ctx.fillText(label, width - 10, h / 2 + 2);
         }
-        ctx.globalAlpha = 1;
-      };
-
-      for (const b of w.stack) drawBlock(b.x, b.y, b.w, 1, b.perfect, b.y ? `L${b.y}` : kit.abbr);
-
-      for (const f of w.falling) {
-        const px = ox + f.x * unit;
-        const py = sy(f.y);
-        ctx.save();
-        ctx.translate(px + (f.w * unit) / 2, py + bh / 2);
-        ctx.rotate(f.rot * 0.2);
-        ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
-        ctx.fillStyle = kit.color;
-        ctx.fillRect((-f.w * unit) / 2, -bh / 2, f.w * unit, bh - 2);
+        if (h > 12) {
+          ctx.fillStyle = active ? "#95330f" : "#131519";
+          for (let i = 31; i < width - (label && width > 82 ? 50 : 9); i += 5) {
+            ctx.fillRect(i, h * .3, 2, h * .47);
+          }
+        }
         ctx.restore();
-        ctx.globalAlpha = 1;
       }
 
-      if (!w.over && !dim) {
+      for (const b of w.stack) {
+        rack(ox + b.x * unit, sy(b.y), b.w * unit, false, b.y ? "L" + b.y : kit.abbr, b.perfect);
+      }
+      if (motion) for (const f of w.falling) {
+        const width = f.w * unit;
+        ctx.save();
+        ctx.translate(ox + f.x * unit + width / 2, sy(f.y) + bh / 2);
+        ctx.rotate(f.rot * .4);
+        ctx.globalAlpha = Math.min(1, f.life);
+        rack(-width / 2, -bh / 2, width, true);
+        ctx.restore();
+      }
+      if (!w.over) {
         const top = w.stack[w.stack.length - 1];
-        // A guide showing where the top block's edges are.
-        ctx.strokeStyle = "rgba(53,232,213,0.35)";
-        ctx.setLineDash([4, 5]);
+        const y = sy(top.y + 1);
+        const x = ox + top.x * unit;
+        const width = top.w * unit;
+        ctx.fillStyle = "#ff601c18";
+        ctx.fillRect(x, y, width, bh);
+        ctx.strokeStyle = "#ff905e94";
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
-        ctx.moveTo(ox + top.x * unit + 0.5, sy(top.y + 1));
-        ctx.lineTo(ox + top.x * unit + 0.5, sy(top.y + 1) - bh * 1.6);
-        ctx.moveTo(ox + (top.x + top.w) * unit - 0.5, sy(top.y + 1));
-        ctx.lineTo(ox + (top.x + top.w) * unit - 0.5, sy(top.y + 1) - bh * 1.6);
+        for (const edge of [x, x + width]) {
+          ctx.moveTo(edge, y - bh * .8);
+          ctx.lineTo(edge, y + bh);
+        }
         ctx.stroke();
         ctx.setLineDash([]);
-        drawBlock(w.cur.x, top.y + 1, w.cur.w, 1);
+        rack(ox + w.cur.x * unit, y, w.cur.w * unit, true, kit.abbr);
       }
 
       for (const s of w.sparks) {
-        ctx.globalAlpha = Math.max(0, s.life / 0.6);
-        ctx.fillStyle = "#35e8d5";
+        ctx.globalAlpha = Math.max(0, s.life / .6);
+        ctx.fillStyle = "#ffae63";
         ctx.fillRect(ox + s.x * unit - 2, sy(s.y) - 2, 4, 4);
       }
       ctx.globalAlpha = 1;
 
-      // HUD: the height, and the pop text.
-      if (!dim) {
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillStyle = "#f2f0fa";
-        ctx.font = `700 ${Math.round(Math.min(64, W / 6.5))}px ${font}`;
-        ctx.fillText(String(w.score), W / 2, 18);
-        ctx.font = `700 12px ${font}`;
-        ctx.fillStyle = "rgba(242,240,250,0.55)";
-        ctx.fillText(`${height(w)} LAYERS`, W / 2, 18 + Math.min(64, W / 6.5) + 4);
-        if (w.pop) {
-          const a = motion ? Math.min(1, (0.9 - w.pop.t) * 3) : 1;
-          const rise = motion ? w.pop.t * 30 : 0;
-          ctx.globalAlpha = Math.max(0, a);
-          ctx.fillStyle = "#35e8d5";
-          ctx.font = `700 ${Math.round(Math.min(30, W / 13))}px ${font}`;
-          ctx.fillText(w.pop.text.toUpperCase(), W / 2, sy(height(w) + 3) - rise);
-          ctx.globalAlpha = 1;
-        }
-      }
-      if (dim) {
-        ctx.fillStyle = "rgba(7,6,11,0.35)";
-        ctx.fillRect(0, 0, W, H);
+      const scoreSize = Math.round(Math.min(74, W / 5, H * .14));
+      const center = W / 2;
+      const topMargin = Math.min(26, H * .04);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#fff";
+      ctx.save();
+      ctx.translate(center, topMargin);
+      ctx.transform(1, 0, -.14, 1, scoreSize * .07, 0);
+      ctx.font = scoreSize + "px " + font;
+      ctx.fillText(String(w.score), 0, 0);
+      ctx.restore();
+      ctx.fillStyle = "#d4d4d8";
+      ctx.font = "bold 12px monospace";
+      ctx.fillText(height(w) + (height(w) === 1 ? " LAYER" : " LAYERS"), center, topMargin + scoreSize + 5);
+      if (w.pop) {
+        ctx.globalAlpha = motion ? Math.max(0, Math.min(1, (.9 - w.pop.t) * 3)) : 1;
+        ctx.fillStyle = "#ff935a";
+        const popSize = Math.min(28, W / 13, bh * .86);
+        ctx.font = popSize + "px " + font;
+        const rise = motion ? w.pop.t * 18 : 0;
+        const popY = Math.max(topMargin + scoreSize + 24, sy(height(w) + 3.3) - rise);
+        ctx.fillText(w.pop.text.toUpperCase(), center, popY);
+        ctx.globalAlpha = 1;
       }
     },
   };

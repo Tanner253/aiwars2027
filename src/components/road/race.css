@@ -1,0 +1,362 @@
+/* Race navigation and two-column layout */
+.race {
+  --race-gutter: clamp(18px, 2.1vw, 30px);
+  --race-gap: clamp(16px, 1.6vw, 24px);
+  --race-tint: color-mix(in srgb, var(--accent) 10%, var(--color-plate));
+}
+.race-bar, .race-bar nav, .race-bar nav a, .race-progress, .race-action, .race-winner {
+  display: flex;
+  align-items: center;
+}
+.race-bar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-edge);
+  margin-bottom: clamp(20px, 2vw, 30px);
+}
+.race-bar nav { gap: clamp(20px, 3vw, 42px); }
+.race-bar nav a {
+  padding-block: 22px 20px;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-fog);
+  border-bottom: 2px solid transparent;
+  transition: color .18s;
+}
+.race-bar nav a:hover, .race-bar nav a[aria-current] { color: var(--color-snow); }
+.race-bar nav a[aria-current] { border-color: var(--accent); }
+.race-bar nav a[aria-current] svg { color: var(--accent); }
+.race-progress { gap: 16px; }
+.race-progress b { color: var(--color-snow); }
+.race-progress [aria-hidden] { display: flex; gap: 2px; transform: skewX(-16deg); }
+.race-progress i { width: 4px; height: 13px; background: #37383e; }
+.race-progress .is-decided { background: var(--accent); }
+.race-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(320px, 1fr);
+  gap: var(--race-gap);
+  align-items: start;
+}
+.race-grid > * { min-width: 0; }
+.race-title { font-size: clamp(28px, 2.6vw, 36px); line-height: 1.12; }
+.race-action {
+  display: inline-flex;
+  min-height: 34px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.race-action:hover { color: var(--color-snow); }
+.race-aside { display: grid; gap: var(--race-gap); }
+.race-tally, .race-favorite, .race-month { padding: var(--race-gutter); }
+.race-favorite { display: block; transition: border-color .18s; }
+.race-favorite:hover { border-color: var(--accent); }
+.race-favorite:hover svg { color: var(--accent); }
+
+/* Stage rail */
+.race-season { padding: var(--race-gutter) var(--race-gutter) 5px; }
+.race-season > header {
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--color-edge);
+}
+.race-stage { position: relative; padding-left: 52px; }
+.race-stage:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 40px;
+  height: 100%;
+  border-left: 1px dashed #3b3d42;
+}
+.race-marker, .race-blank-pick {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--color-fog);
+  border-radius: 50%;
+  background: var(--color-plate);
+  border: 1px solid #36383e;
+}
+.race-marker {
+  position: absolute;
+  left: 0;
+  top: 23px;
+}
+.race-stage[aria-current] .race-marker {
+  color: #101012;
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: 0 0 0 5px var(--race-tint);
+}
+.race-stage + .race-stage > :is(h3, .race-stage-title) { border-top: 1px solid var(--color-edge); }
+.race-stage-title {
+  display: flex;
+  width: 100%;
+  min-height: 82px;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.race-stage-title > svg { transition: transform .2s; color: var(--color-fog); }
+.race-stage-title[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.race-stage-title:hover > svg, .race-winner:hover { color: var(--accent); }
+.race-stage-title p { margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--color-fog); }
+.race-stage > ol { margin-bottom: 12px; }
+.race-stop {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 48px;
+  column-gap: 12px;
+  padding-block: 8px;
+  font-size: 14px;
+  border-top: 1px solid var(--color-edge);
+}
+.race-winner { gap: 8px; font-size: 14px; font-weight: 600; }
+.race-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  font-family: var(--ff-mono), monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--race-tint);
+}
+.race-next::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* Calendar and jump links */
+.race-filters {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--color-edge);
+  border-radius: 10px;
+  background: var(--color-plate);
+}
+.race-filters button {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-fog);
+}
+.race-filters button[aria-pressed="true"] { background: #2c2e34; color: var(--color-snow); }
+.race-filters button:hover { color: var(--color-snow); }
+.race-month { position: sticky; top: 98px; grid-column: 2; grid-row: 1; }
+.race-month button, .race-calendar-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--color-edge);
+  color: var(--color-fog);
+}
+.race-month button:disabled { cursor: default; opacity: .35; }
+.race-month button:enabled:hover, .race-calendar-add:hover { color: var(--color-snow); background: #23252a; }
+.race-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 20px 0;
+  gap: 5px;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.race-month-days > * {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 7px;
+}
+.race-month-days a {
+  color: #0f0f10;
+  font-weight: 700;
+  background: var(--accent);
+}
+.race-month-days a:hover { background: var(--color-snow); }
+.race-month-days [aria-current] { outline: 1px solid var(--accent); outline-offset: 1px; }
+.race-schedule { overflow: hidden; }
+.race-schedule h2 {
+  padding: 13px var(--race-gutter);
+  background: #1a1b1f;
+}
+.race-schedule li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 17px var(--race-gutter);
+  scroll-margin-top: 46px;
+}
+.race-schedule li + li { border-top: 1px solid var(--color-edge); }
+.race-schedule li:target { background: var(--race-tint); box-shadow: inset 3px 0 var(--accent); }
+.race-date {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  min-width: 44px;
+  line-height: 1;
+}
+.race-date[aria-current] { color: var(--accent); }
+.race-calendar-add {
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Pick’em */
+.race-picker { padding: var(--race-gutter); }
+.race-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+ .race-options:not(.race-final) button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.race-options button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #313339;
+  border-radius: 11px;
+  font-size: 15px;
+  text-align: left;
+  transition: background .18s, border-color .18s;
+}
+.race-options button:not(:disabled):hover { border-color: #65676c; background: #1a1b1e; }
+.race-options button[aria-pressed="true"], .race-options button[aria-pressed="true"]:hover {
+  border-color: var(--accent);
+  background: var(--race-tint);
+}
+.race-options button:disabled { opacity: .55; cursor: default; }
+.race-select-indicator {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  border: 1px solid #57585d;
+  border-radius: 50%;
+}
+[aria-pressed="true"] .race-select-indicator { color: #08090b; background: var(--accent); border-color: transparent; }
+.race-final button {
+  flex-direction: column;
+  justify-content: center;
+  padding: 36px 8px 22px;
+  font-size: 18px;
+  text-align: center;
+}
+.race-final .race-select-indicator { position: absolute; top: 12px; right: 12px; }
+.race-final [aria-pressed="true"] .race-select-indicator { color: var(--accent); background: none; }
+.race-share { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.race-ticket {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #1b1d21;
+}
+.race-ticket header, .race-ticket footer, .race-ticket li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.race-ticket header {
+  position: relative;
+  padding: 20px var(--race-gutter);
+  color: #090a0c;
+  background: var(--accent);
+}
+.race-ticket header div {
+  position: absolute;
+  inset: 0 0 0 68%;
+  background: repeating-linear-gradient(116deg, transparent 0 10px, black 10px 16px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+  opacity: .42;
+}
+.race-ticket-body { padding: 22px var(--race-gutter) 8px; }
+.race-ticket-body ol { margin-top: 7px; }
+.race-ticket li { padding: 13px 0; }
+.race-ticket li + li { border-top: 1px solid #2d2f36; }
+.race-blank-pick { border-style: dashed; border-color: #51545a; }
+.race-ticket footer {
+  position: relative;
+  justify-content: space-between;
+  padding: 20px var(--race-gutter);
+  border-top: 1px dashed #53555c;
+}
+.race-ticket footer::before, .race-ticket footer::after {
+  content: "";
+  width: 11px;
+  height: 22px;
+  border-radius: 0 11px 11px 0;
+  position: absolute;
+  background: var(--color-night);
+  top: -11px;
+  left: 0;
+}
+.race-ticket footer::after { left: auto; right: 0; transform: rotate(180deg); }
+.race-barcode {
+  width: 36%;
+  height: 28px;
+  background: repeating-linear-gradient(90deg, #91939a 0 2px, transparent 2px 5px, #91939a 5px 6px, transparent 6px 8px, #91939a 8px 12px, transparent 12px 15px, #91939a 15px 16px, transparent 16px 18px);
+}
+@keyframes race-crown-in {
+  0% { transform: scale(.3) rotate(-25deg); opacity: .25; }
+  60% { transform: scale(1.3) rotate(8deg); }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-crown { animation: race-crown-in .5s ease-out; }
+}
+
+@media (max-width: 930px) {
+  .race-grid { grid-template-columns: minmax(0, 1fr); }
+  .race-progress [aria-hidden] { display: none; }
+  .race-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .race-aside > :first-child { grid-row: span 2; }
+  .race-month, .race-ticket { width: 100%; max-width: 460px; justify-self: center; }
+  .race-month { grid-column: 1; grid-row: auto; position: static; }
+}
+@media (max-width: 640px) {
+  .race-progress { display: none; }
+  .race-bar nav { width: 100%; justify-content: space-between; gap: 10px; }
+  .race-bar nav a { padding-block: 17px 15px; gap: 6px; font-size: 13px; }
+  .race-aside { grid-template-columns: minmax(0, 1fr); }
+  .race-stage { padding-left: 44px; }
+  .race-stop { grid-template-columns: minmax(0, 1fr) auto; padding-block: 11px; gap: 3px; font-size: 13px; }
+  .race-stop > :last-child { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 11px; }
+  .race-options { gap: 8px; }
+  .race-options:not(.race-final) button { flex-direction: column; align-items: flex-start; padding: 12px; gap: 8px; font-size: 14px; }
+  .race-select-indicator { position: absolute; top: 12px; right: 12px; }
+  .race-final button { font-size: 16px; }
+  .race-share .btn { flex: auto; }
+  .race-schedule li { gap: 10px; font-size: 14px; }
+  .race-date { min-width: 34px; }
+}
+@media (max-width: 374px) {
+  .race-bar nav a svg { display: none; }
+  .race-title { font-size: 26px; }
+  .race-stage-title { font-size: 15px; }
+  .race-stop .race-winner { gap: 4px; }
+  .race-stop .race-winner > span:first-child { display: none; }
+  .race-filters button { padding-inline: 12px; }
+}

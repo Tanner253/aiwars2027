@@ -245,7 +245,7 @@ function banner() {
   ${label(866, 262, 20, "THE AI RACE, ON-CHAIN", C.sky)}
   ${label(866, 296, 18, "TEXT ARENA #1 · NOON ET", C.fog)}
   ${prompt(388, 416, 24)}
-  ${note(424, 414, 32, "10 labs · USA vs China · every trade burns", C.snow)}
+  ${note(424, 414, 32, "5 labs · 25 checkpoints · one crown", C.snow)}
   ${dashes(428, 446, 12, 14)}
   ${pill(1086, 392, 352, 66, 28, "$AIWARS on pump.fun", { fill: C.snow, color: C.night })}
 </svg>`;
@@ -267,7 +267,7 @@ function og() {
   ${headline("oh2", 78, 352, 104, "on-chain.")}
   ${pill(64, 410, 392, 68, 28, "$AIWARS on pump.fun", { fill: C.snow, color: C.night })}
   ${dashes(66, 508, 12, 16)}
-  ${note(64, 568, 30, "10 labs · USA vs China · every trade burns", C.snow)}
+  ${note(64, 568, 30, "5 labs · 25 checkpoints · one crown", C.snow)}
   ${label(64, 604, 18, "AIWARS2027.FUN", C.fog)}
 </svg>`;
 }
@@ -313,13 +313,7 @@ async function main() {
     put(banner(), path.join(BRAND, `aiwars-banner-${w}x${h}.png`), w);
   put(badgeOnly(), path.join(BRAND, "badge.png"), 512);
   put(og(), path.join(ROOT, "public", "og.png"), 1200);
-  // Site icons: browser tab, phone home screen, and a multi-size favicon.ico.
-  put(pfp(), path.join(ROOT, "src", "app", "icon.png"), 512);
-  put(pfp(), path.join(ROOT, "src", "app", "apple-icon.png"), 180);
-  const small = [16, 32, 48].map((w) => new Resvg(tiny(), { fitTo: { mode: "width", value: w } }).render().asPng());
-  const toIco = require("png-to-ico");
-  fs.writeFileSync(path.join(ROOT, "src", "app", "favicon.ico"), await toIco(small));
-  out.push("src/app/favicon.ico");
+  // The website maintains its own share image and icons.
   console.log(out.join("\n"));
 }
 

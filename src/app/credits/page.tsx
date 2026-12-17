@@ -1,45 +1,50 @@
 import type { Metadata } from "next";
+import { ArrowUpRight } from "lucide-react";
 import PageHero from "@/components/PageHero";
-import { Wrap } from "@/components/ui";
 import { SITE } from "@/config/site";
+import { share } from "@/lib/og";
+import Sources from "./Sources";
 
-export const metadata: Metadata = { title: "Data & credits" };
+const description = "Where the race odds, checkpoint results, token prices and burn totals come from.";
 
-const ROWS: { what: string; who: string; href?: string }[] = [
-  { what: "#1 odds and USA vs China odds", who: "Polymarket, “Best AI Company” series (the open checkpoint market that closes next)", href: "https://polymarket.com/event/which-company-has-best-ai-model-end-of-2026" },
-  { what: "Checkpoint results", who: "The Text Arena leaderboard at arena.ai, as checked by Polymarket's markets", href: "https://arena.ai/leaderboard" },
-  { what: "Coin prices, market caps and volume", who: "DexScreener public API, with Jupiter for coins quoted in $AIWARS", href: "https://dexscreener.com" },
-  { what: "Burned total", who: "Read straight from the Solana chain", href: "https://solscan.io" },
-  { what: "Fee-engine totals and holder counts", who: "Published by the project's crank after every cycle" },
-  { what: "Fonts", who: "Chakra Petch, Saira Condensed, Geist and JetBrains Mono, under the SIL Open Font License", href: "https://fonts.google.com" },
-  { what: "Lab cards, badges, the leaderboard art and the Scale Up game", who: "Drawn and written for this site; no AI lab's logo, artwork or marks are used" },
-];
+export const metadata: Metadata = {
+  title: "Data & credits",
+  description,
+  ...share(`Data & credits | ${SITE.name}`, description),
+};
+
+const heading = "font-display mb-5 w-fit text-[clamp(30px,3vw,42px)] leading-tight";
 
 export default function CreditsPage() {
   return (
     <>
-      <PageHero
-        title="Data & credits"
-        subtitle={`Where every live number on ${SITE.name} comes from. Lab names identify the companies the coins are about; this site is not affiliated with, or endorsed by, any AI lab, company, leaderboard or model.`}
-      />
-      <Wrap className="pt-12">
-        <ul className="panel divide-y divide-edge overflow-hidden rounded-xl">
-          {ROWS.map((r) => (
-            <li key={r.what} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm">
-              <span className="font-bold">{r.what}</span>
-              <span className="text-snow/70">
-                {r.href ? (
-                  <a href={r.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-sky">
-                    {r.who}
-                  </a>
-                ) : (
-                  r.who
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Wrap>
+      <PageHero kicker="About the project" title="Data & credits" subtitle={description} />
+      <div className="wrap grid items-start gap-10 pt-9 sm:pt-12 lg:grid-cols-[2fr_1fr] lg:gap-7">
+        <section aria-labelledby="data-sources">
+          <h2 className={heading} id="data-sources">Data sources</h2>
+          <Sources />
+        </section>
+        <section aria-labelledby="credits">
+          <h2 className={heading} id="credits">Credits</h2>
+          <div className="panel divide-y divide-edge text-sm leading-relaxed text-fog">
+            <div className="p-5 sm:p-6">
+              <h3 className="mb-1.5 text-base font-semibold text-snow">Design &amp; games</h3>
+              <p>The race artwork, fan badges, Pick’em and Scale Up were created for {SITE.name}.</p>
+            </div>
+            <a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer" className="group block p-5 sm:p-6">
+              <h3 className="mb-1.5 flex items-center justify-between gap-2 text-base font-semibold text-snow transition-colors group-hover:text-[var(--accent)]">
+                Google Fonts <ArrowUpRight size={17} />
+              </h3>
+              <p>Anton, Barlow Condensed, Geist and JetBrains Mono, under the SIL Open Font License.</p>
+            </a>
+            <a href="https://lucide.dev/license" target="_blank" rel="noopener noreferrer" className="group block p-5 sm:p-6">
+              <h3 className="flex items-center justify-between gap-2 text-base font-semibold text-snow transition-colors group-hover:text-[var(--accent)]">
+                Lucide icons <ArrowUpRight size={17} />
+              </h3>
+            </a>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

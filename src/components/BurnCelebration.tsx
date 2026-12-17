@@ -7,7 +7,7 @@ import { seeded } from "@/lib/market";
 import { useMarket, type BurnLanded } from "@/lib/market-context";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-const COLORS = ["#6d35ff", "#35e8d5", "#f2f0fa", "#8e86a8", "#ff3d71", "#4a1fc2"];
+const COLORS = ["#ff5819", "#ffb14a", "#ffc899", "#cb3300", "#ff7033", "#fef7ef"];
 const PIECES = (() => {
   const r = seeded("burn");
   return Array.from({ length: 46 }, (_, i) => {
@@ -52,7 +52,6 @@ export default function BurnCelebration() {
     <div className="pointer-events-none fixed inset-x-0 top-[84px] z-[65] flex justify-center px-4 lg:top-[92px]" role="status" aria-live="polite">
       {!reduced && (
         <>
-          <div aria-hidden="true" className="fixed inset-0 bg-royal/15" style={{ animation: "flash 0.9s ease-out both" }} />
           <div aria-hidden="true" className="absolute left-1/2 top-6">
             {PIECES.map((p, i) => (
               <span
@@ -75,7 +74,7 @@ export default function BurnCelebration() {
         </>
       )}
       <div
-        className="relative overflow-hidden rounded-xl border-2 border-edge bg-royal px-6 py-4 text-center shadow-hard-lg sm:px-10"
+        className="relative overflow-hidden rounded-xl border-2 border-edge bg-plate px-6 py-4 text-center shadow-hard-lg sm:px-10"
         style={reduced ? undefined : { animation: leaving ? "banner-out 0.35s ease-in both" : "banner-in 0.6s cubic-bezier(.2,.9,.3,1.2) both" }}
       >
         <div className="font-display text-[clamp(44px,8vw,84px)] leading-none tracking-[-0.02em]">Burned!</div>

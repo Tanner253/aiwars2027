@@ -1,8 +1,8 @@
 import type { LaunchedCoin } from "./coins";
 
 export const MAIN_KEY = "__main";
-// Set in .env.development so `npm run dev` shows fake numbers; never set for production.
-export const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+// Optional local layout fixtures. The site defaults to real markets.
+export const DEMO = process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_DEMO === "1";
 
 export type TokenMarket = {
   priceUsd: number;
@@ -44,6 +44,7 @@ export type Odds = {
   week: number | null;
   // Market slug, for linking to the market on polymarket.com.
   slug: string | null;
+  tokenId?: string;
 };
 
 type DexPair = {
@@ -71,7 +72,7 @@ const numOrNull = (v: unknown) => {
 };
 const isoOrNull = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : null);
 
-// Keyed by our own key (lab id, group key or MAIN_KEY), not by mint.
+// Keyed by our own key (lab id or MAIN_KEY), not by mint.
 // Throws when every request fails, so callers keep the last good data instead of blanking it.
 export async function fetchMarkets(entries: { key: string; mint: string }[]) {
   const byMint = new Map(entries.filter((e) => e.mint).map((e) => [e.mint, e.key]));
@@ -157,7 +158,7 @@ export function normalizeStats(raw: unknown): EngineStats | null {
       if (count !== null) holders[mint] = { count, change24h: numOrNull(h?.change24h) };
     }
   }
-  const interval = num(r.cycleIntervalMs, 3_600_000);
+  const interval = num(r.cycleIntervalMs, 300_000);
   const coins: LaunchedCoin[] = [];
   if (Array.isArray(r.coins)) {
     for (const c of r.coins as Record<string, unknown>[]) {
@@ -176,7 +177,7 @@ export function normalizeStats(raw: unknown): EngineStats | null {
     cycles: num(r.cycles),
     lastCycleAt: isoOrNull(r.lastCycleAt),
     nextCycleAt: isoOrNull(r.nextCycleAt),
-    cycleIntervalMs: interval > 0 ? interval : 3_600_000,
+    cycleIntervalMs: interval > 0 ? interval : 300_000,
     capturedAt: isoOrNull(r.capturedAt),
     holders,
   };
@@ -207,6 +208,7 @@ type GammaMarket = {
   closed?: boolean;
   groupItemTitle?: string;
   outcomePrices?: string;
+  clobTokenIds?: string;
   oneDayPriceChange?: number;
   oneWeekPriceChange?: number;
 };
@@ -215,7 +217,7 @@ type GammaMarket = {
 // series that closes next: the year-end 2026 market first, then each mid-month and month-end
 // checkpoint in turn. No ids to update as the year goes on.
 export async function fetchRaceOdds(series: string, now = Date.now()): Promise<{ event: OddsEvent | null; odds: Record<string, Odds> }> {
-  const res = await fetch(`${GAMMA_EVENTS}?series_id=${series}&closed=false&limit=50`);
+  const res = await fetch(`${GAMMA_EVENTS}?series_id=${series}&closed=false&limit=50`, { signal: AbortSignal.timeout(7500) });
   if (!res.ok) throw new Error(`polymarket ${res.status}`);
   const events: { slug: string; title: string; endDate: string; closed?: boolean; markets?: GammaMarket[] }[] = await res.json();
   const real = (m: GammaMarket) => !m.closed && !!m.groupItemTitle && !PLACEHOLDER.test(m.groupItemTitle.trim());
@@ -229,8 +231,13 @@ export async function fetchRaceOdds(series: string, now = Date.now()): Promise<{
     try {
       yes = Number(JSON.parse(m.outcomePrices ?? "[]")[0]);
     } catch {}
-    if (Number.isFinite(yes))
-      odds[oddsName(m.groupItemTitle!)] = { p: yes, day: numOrNull(m.oneDayPriceChange), week: numOrNull(m.oneWeekPriceChange), slug: m.slug ?? null };
+    let tokenId: string | undefined;
+    try {
+      const id = JSON.parse(m.clobTokenIds ?? "[]")[0];
+      if (typeof id === "string" && /^\d+$/.test(id)) tokenId = id;
+    } catch {}
+    if (Number.isFinite(yes) && yes >= 0 && yes <= 1)
+      odds[oddsName(m.groupItemTitle!)] = { p: yes, day: numOrNull(m.oneDayPriceChange), week: numOrNull(m.oneWeekPriceChange), slug: m.slug ?? null, tokenId };
   }
   return { event: { slug: next.slug, title: next.title, endDate: next.endDate }, odds };
 }

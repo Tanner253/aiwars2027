@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, LockKeyhole, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { SITE, VOTER_CARD } from "@/config/site";
 import {
   BADGES,
-  BADGE_COUNT,
   TIERS,
   badgeLine,
   badgeLit,
@@ -16,14 +16,14 @@ import {
 } from "@/config/voters";
 import { fmtNum, shortAddr } from "@/lib/format";
 import { DEMO } from "@/lib/market";
+import { SymbolMark } from "./Brand";
 import PageHero from "./PageHero";
-import SectionTitle from "./SectionTitle";
-import { Wrap } from "./ui";
 import BadgeIcon from "./fans/BadgeIcon";
 import { demoRoster, demoWallet, findOwner, remoteRoster, type RosterSource } from "./fans/roster";
+import "./fans/fans.css";
 
 type Status = "loading" | "ready" | "closed" | "error";
-type Lookup = { state: "idle" | "searching" | "found" | "missing" | "invalid" | "error"; owner?: string };
+type Lookup = "idle" | "searching" | "found" | "missing" | "invalid" | "error";
 
 export default function FanCard() {
   const source = useMemo<RosterSource | null>(
@@ -32,285 +32,259 @@ export default function FanCard() {
   );
   const [status, setStatus] = useState<Status>(source ? "loading" : "closed");
   const [meta, setMeta] = useState<RosterMeta | null>(null);
-  const [pageNo, setPageNo] = useState(1);
   const [page, setPage] = useState<RosterPage | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [paging, setPaging] = useState(false);
   const [query, setQuery] = useState("");
-  const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
+  const [lookup, setLookup] = useState<Lookup>("idle");
+  const board = useRef<HTMLDivElement>(null);
+  const busy = paging || lookup === "searching";
 
   useEffect(() => {
     if (!source) return;
-    source
-      .meta()
-      .then((m) => {
-        setMeta(m);
-        setStatus(m ? "ready" : "closed");
-      })
-      .catch(() => setStatus("error"));
-  }, [source]);
-
-  const load = useCallback(
-    async (n: number) => {
-      if (!source) return;
-      setPaging(true);
+    let active = true;
+    async function loadRoster(roster: RosterSource) {
       try {
-        setPage(await source.page(n));
-        setPageNo(n);
+        const m = await roster.meta();
+        const firstPage = m ? await roster.page(1) : null;
+        if (active) {
+          setMeta(m);
+          setPage(firstPage);
+          setStatus(m ? "ready" : "closed");
+        }
       } catch {
-        setStatus("error");
-      } finally {
-        setPaging(false);
+        if (active) setStatus("error");
       }
-    },
-    [source],
-  );
+    }
+    loadRoster(source);
+    return () => { active = false; };
+  }, [source, attempt]);
 
-  useEffect(() => {
-    if (status === "ready") load(1);
-  }, [status, load]);
+  async function changePage(n: number) {
+    if (!source || busy) return;
+    setPaging(true);
+    setLookup("idle");
+    try {
+      setPage(await source.page(n));
+      board.current?.scrollIntoView({ block: "start" });
+    } catch {
+      setStatus("error");
+    } finally {
+      setPaging(false);
+    }
+  }
 
-  async function search(e: React.FormEvent) {
+  async function search(e: FormEvent) {
     e.preventDefault();
+    if (!source || !meta || busy) return;
     const q = query.trim();
-    if (!q) return;
-    if (!isSolanaAddress(q)) return setLookup({ state: "invalid" });
-    if (!source || !meta) return setLookup({ state: "missing", owner: q });
-    setLookup({ state: "searching" });
+    if (!isSolanaAddress(q)) return setLookup("invalid");
+    setLookup("searching");
     try {
       const hit = await findOwner(source, meta, q);
-      if (!hit) return setLookup({ state: "missing", owner: q });
-      await load(hit.page);
-      setLookup({ state: "found", owner: q });
-      requestAnimationFrame(() => document.getElementById(`voter-${q}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+      if (!hit) return setLookup("missing");
+      setPage(await source.page(hit.page));
+      setLookup("found");
     } catch {
-      setLookup({ state: "error" });
+      setLookup("error");
     }
+  }
+
+  const focus = lookup === "found" ? query.trim() : undefined;
+  useEffect(() => {
+    if (focus) document.getElementById(`voter-${focus}`)?.scrollIntoView({ block: "center" });
+  }, [focus]);
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    setLookup("idle");
   }
 
   return (
     <>
       <PageHero
-        variant="hoop"
-        kicker="Earlier and steadier ranks higher"
-        title="2027 Fan Card"
-        subtitle="Every wallet holding the race gets a spot on the roster. Your tier can fall until the 2027 crown."
+        kicker="Holder leaderboard"
+        title="Fan card"
+        subtitle={`Wallets holding $${SITE.ticker} or a lab coin join the roster. Earlier and more consistent holders rank higher.`}
       >
-        <div className="mt-6 flex flex-wrap gap-2">
-          {[
-            ["Fans", meta ? fmtNum(meta.totalEntries) : status === "closed" ? "Soon" : "—"],
-            ["Badges", String(BADGE_COUNT)],
-            ["Tiers", String(TIERS.length)],
-          ].map(([k, v]) => (
-            <span key={k} className="rounded-md border-2 border-edge bg-plate px-3 py-1.5 font-narrow text-sm font-bold uppercase tracking-[0.06em]">
-              <span className="text-snow/60">{k}</span> <span className="text-sky">{v}</span>
-            </span>
-          ))}
-        </div>
+        {status === "closed" && (
+          <p className="fan-closed"><LockKeyhole size={15} aria-hidden />Roster opens when ${SITE.ticker} launches</p>
+        )}
       </PageHero>
 
-      <Wrap className="pt-10">
-        {status === "closed" ? (
-          <div className="rounded-xl border-2 border-dashed border-edge bg-plate px-6 py-10 text-center">
-            <div className="font-display font-black text-[clamp(30px,4vw,48px)] leading-none tracking-[-0.01em]">The roster opens when ${SITE.ticker} launches</div>
-            <p className="mx-auto mt-3 max-w-xl text-snow/70">
-              Hold ${SITE.ticker} or any lab coin to make the roster. Ranks update with every fee cycle and freeze at the 2027 crown.
-            </p>
-          </div>
-        ) : (
-          <>
-            <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
-              <label htmlFor="voter-search" className="sr-only">
-                Look up a wallet
-              </label>
-              <input
-                id="voter-search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setLookup({ state: "idle" });
-                }}
-                placeholder="paste any solana address"
-                spellCheck={false}
-                autoComplete="off"
-                className="min-w-0 flex-1 rounded-md border border-edge bg-plate px-4 py-3 font-mono text-sm text-snow caret-sky shadow-hard outline-none placeholder:text-snow/55 focus:border-sky"
-              />
-              <button
-                type="submit"
-                disabled={status !== "ready" || lookup.state === "searching"}
-                className="rounded-md bg-royal px-6 py-3 font-narrow text-lg font-bold uppercase tracking-[0.06em] text-snow shadow-hard-sm disabled:opacity-60"
-              >
-                {lookup.state === "searching" ? "Checking…" : "Find my card"}
-              </button>
-            </form>
-            {DEMO && meta && (
-              <button type="button" onClick={() => setQuery(demoWallet())} className="mt-2 font-narrow text-sm font-bold uppercase tracking-[0.06em] text-sky underline-offset-2 hover:underline">
-                Try a demo wallet
-              </button>
-            )}
-            <div aria-live="polite" className="mt-3 min-h-[1.5rem] font-narrow font-bold uppercase tracking-[0.06em]">
-              {lookup.state === "invalid" && <span className="text-down">That isn&apos;t a Solana address.</span>}
-              {lookup.state === "missing" && <span className="text-down">Not on the roster · this address isn&apos;t on the 2027 Fan Card.</span>}
-              {lookup.state === "error" && <span className="text-down">Lookup failed. Try again.</span>}
-              {lookup.state === "found" && <span className="text-sky">Found it · page {pageNo}</span>}
+      <div className="wrap fans">
+        {status !== "closed" && (
+          <section aria-labelledby="roster-label" className="fan-roster" ref={board}>
+            <div className="fan-heading">
+              <h2 className="font-display" id="roster-label">Fan roster</h2>
+              {meta && <span className="eyebrow">{fmtNum(meta.totalEntries)} wallets</span>}
             </div>
-
             {status === "error" ? (
-              <div className="mt-4 rounded-lg border border-down bg-plate px-4 py-6 text-center font-narrow font-bold uppercase tracking-[0.06em] text-snow/80">
-                The roster didn&apos;t load. Refresh to try again.
+              <div className="panel fan-message" role="alert">
+                We couldn’t load the roster.
+                <button className="btn" onClick={() => {
+                  setStatus("loading");
+                  setAttempt((n) => n + 1);
+                }}>Try again</button>
               </div>
-            ) : (
-              <Board page={page} meta={meta} pageNo={pageNo} paging={paging} focus={lookup.state === "found" ? lookup.owner : undefined} onPage={load} />
+            ) : status === "loading" ? (
+              <div className="panel fan-message" role="status">Loading roster…</div>
+            ) : page && meta && (
+              <>
+                <form onSubmit={search} className="fan-search">
+                  <label>
+                    <Search size={18} aria-hidden />
+                    <input
+                      aria-label="Solana wallet address"
+                      value={query}
+                      onChange={(e) => updateQuery(e.target.value)}
+                      placeholder="Enter a public Solana address"
+                      spellCheck={false}
+                      autoComplete="off"
+                      readOnly={busy}
+                      aria-invalid={lookup === "invalid"}
+                    />
+                    {query && <button type="button" aria-label="Clear search" disabled={busy} onClick={() => updateQuery("")}><X size={16} /></button>}
+                  </label>
+                  <button type="submit" className="btn primary" disabled={busy}>
+                    {lookup === "searching" ? "Searching…" : "Find card"}
+                  </button>
+                </form>
+                {DEMO && <button className="mt-2 text-sm underline" disabled={busy} onClick={() => updateQuery(demoWallet())}>Try a demo wallet</button>}
+                <p className="fan-status" role="status">
+                  {lookup === "invalid" && "Enter a valid Solana address."}
+                  {lookup === "missing" && "This wallet isn’t on the 2027 roster."}
+                  {lookup === "error" && "Wallet lookup failed. Try again."}
+                  {lookup === "found" && `Wallet found on page ${page.page}.`}
+                </p>
+                <div className="panel fan-board" aria-busy={busy}>
+                  <div className="fan-grid eyebrow">
+                    <span>Rank</span><span>Wallet</span><span>Tier</span>
+                    <span className="fan-rating">Rating</span><span className="fan-icons">Badges</span>
+                  </div>
+                  {page.entries.map((e) => (
+                    <Row key={e.owner} entry={e} resolved={page.resolvedResultBadges} focused={e.owner === focus} />
+                  ))}
+                  <div className="fan-pagination">
+                    <button className="btn" disabled={busy || page.page <= 1} onClick={() => changePage(page.page - 1)}>
+                      <ChevronLeft size={16} aria-hidden /> Prev
+                    </button>
+                    <span aria-live="polite">{page.page} / {meta.pageCount}</span>
+                    <button className="btn" disabled={busy || page.page >= meta.pageCount} onClick={() => changePage(page.page + 1)}>
+                      Next <ChevronRight size={16} aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
-          </>
+          </section>
         )}
-      </Wrap>
 
-      <Wrap className="pt-16">
-        <SectionTitle kicker="How it works" title="Tiers & badges" />
-        <ol className="grid gap-3 sm:grid-cols-5">
-          {TIERS.map((t, i) => (
-            <li key={t.key} className={`rounded-lg border p-3 ${i === TIERS.length - 1 ? "border-edge bg-royal text-snow shadow-hard" : "border-edge bg-plate"}`}>
-              <div className="font-narrow text-[11px] font-bold uppercase tracking-[0.09em] opacity-70">Tier {i + 1}</div>
-              <div className="font-display font-black text-2xl tracking-[-0.01em]">{t.label}</div>
-              <p className="mt-1 text-sm opacity-80">{t.blurb}</p>
-            </li>
-          ))}
-        </ol>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {BADGES.map((b) => (
-            <li key={b.key} className="flex items-center gap-3 rounded-lg border-2 border-edge bg-plate p-3">
-              <BadgeIcon k={b.key} lit={b.kind !== "mystery"} size={34} />
-              <span>
-                <span className="block font-display font-black text-lg tracking-[-0.01em]">{b.label}</span>
-                <span className="block text-sm text-snow/70">
-                  {b.how}
-                  {"resolvesAt" in b ? ` · ${b.resolvesAt}` : ""}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Wrap>
+        <TierPreview />
+        <section aria-labelledby="badges-label">
+          <div className="fan-heading">
+            <h2 className="font-display" id="badges-label">Badges</h2>
+            <span className="eyebrow">{BADGES.length} to collect</span>
+          </div>
+          <ul className="fan-badges">
+            {BADGES.map((b) => (
+              <li key={b.key} className="panel">
+                <BadgeIcon k={b.key} lit={b.kind !== "mystery"} size={48} />
+                <div>
+                  <h3>{b.kind === "mystery" ? "Mystery badge" : b.label}</h3>
+                  <p>{b.kind === "mystery" ? "Details to be revealed." : b.how.replace("$aiwars", "$AIWARS") + "."}</p>
+                  {"resolvesAt" in b && <small>{b.resolvesAt}</small>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </>
   );
 }
 
-function Board({
-  page,
-  meta,
-  pageNo,
-  paging,
-  focus,
-  onPage,
-}: {
-  page: RosterPage | null;
-  meta: RosterMeta | null;
-  pageNo: number;
-  paging: boolean;
-  focus?: string;
-  onPage: (n: number) => void;
-}) {
-  const pages = meta?.pageCount ?? 1;
-  const grid = "grid grid-cols-[2.5rem_minmax(0,1fr)_86px] items-center gap-3 md:grid-cols-[3.5rem_minmax(0,1fr)_96px_96px_auto]";
+const tiers = ["#ff601c", "#a0d0ec", "#c9b6fe", "#eaedee", "#ffc756"];
+
+function TierPreview() {
+  const [index, setIndex] = useState(0);
+  const tier = TIERS[index];
   return (
-    <div className="panel mt-2 overflow-hidden rounded-xl">
-      <div className={`${grid} border-b border-edge bg-plate px-3 py-2.5 font-narrow text-[10px] font-bold uppercase tracking-[0.1em] text-snow/60`}>
-        <span className="text-right">#</span>
-        <span>Wallet</span>
-        <span>Tier</span>
-        <span className="hidden md:block">Rating</span>
-        <span className="hidden md:block">Badges</span>
+    <section aria-labelledby="tier-label">
+      <div className="fan-heading">
+        <h2 className="font-display" id="tier-label">Fan tiers</h2>
+        <p>Ranks update each fee cycle and lock at the 2027 crown.</p>
       </div>
-      <div className={paging ? "opacity-50 transition-opacity" : "transition-opacity"}>
-        {!page
-          ? Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className={`${grid} px-3 py-3`}>
-                <span className="skeleton h-4" />
-                <span className="skeleton h-4" />
-                <span className="skeleton h-4" />
+      <div className="panel fan-preview" style={{ "--pass": tiers[index] } as CSSProperties}>
+        <div className="fan-stage" aria-hidden="true">
+          <div className="fan-pass">
+            <div className="pass-front">
+              <div className="pass-brand"><SymbolMark size={32} />AI Wars 2027</div>
+              <div>
+                <div className="pass-tier">Tier 0{index + 1}</div>
+                <div className="pass-name font-display">{tier.label}</div>
               </div>
-            ))
-          : page.entries.map((e) => <Row key={e.owner} e={e} resolved={page.resolvedResultBadges} grid={grid} focused={e.owner === focus} />)}
+              <div className="pass-footer">
+                <div>Fan card</div>
+                <div className="pass-meter">
+                  {TIERS.map((t, i) => <i key={t.key} data-lit={i <= index} />)}
+                </div>
+              </div>
+            </div>
+            <div className="pass-stub"><div>Preview</div><div className="pass-code" /></div>
+          </div>
+        </div>
+        <div className="fan-tier-list" role="group" aria-label="Preview a fan tier">
+          {TIERS.map((t, i) => (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={index === i}
+              onClick={() => setIndex(i)}
+            >
+              <span className="fan-num">0{i + 1}</span>
+              <strong>{t.label}</strong>
+              <span className="fan-note">{t.blurb}</span>
+              {index === i ? <Check size={17} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="flex items-center justify-between gap-3 border-t border-edge px-3 py-3">
-        <PageButton disabled={paging || pageNo <= 1} onClick={() => onPage(pageNo - 1)}>
-          ← Prev
-        </PageButton>
-        <span className="font-narrow text-sm font-bold uppercase tracking-[0.07em] text-snow/70">
-          Page {pageNo} / {pages}
-        </span>
-        <PageButton disabled={paging || pageNo >= pages} onClick={() => onPage(pageNo + 1)}>
-          Next →
-        </PageButton>
-      </div>
-    </div>
+    </section>
   );
 }
 
-function Row({ e, resolved, grid, focused }: { e: RosterEntry; resolved: readonly string[]; grid: string; focused: boolean }) {
-  const tier = tierOf(e.band);
-  const earned = BADGES.filter((b) => badgeLit(b, e, resolved));
+function Row({ entry, resolved, focused }: { entry: RosterEntry; resolved: readonly string[]; focused: boolean }) {
+  const tier = tierOf(entry.band);
   return (
-    <div
-      id={`voter-${e.owner}`}
-      className={`${grid} border-b border-edge px-3 py-2.5 odd:bg-snow/[0.03] ${focused ? "bg-royal/40 shadow-[inset_4px_0_0_var(--color-royal)]" : ""}`}
-    >
-      <span className={`text-right font-mono tabular-nums ${e.rank <= 3 || focused ? "text-[15px] text-sky" : "text-[13px] text-snow/60"}`}>{e.rank}</span>
-      <span className="min-w-0">
-        <a
-          href={`https://solscan.io/account/${e.owner}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`block truncate font-mono text-sm hover:text-sky ${focused ? "text-sky" : ""}`}
-        >
-          <span className="lg:hidden">{shortAddr(e.owner)}</span>
-          <span className="hidden lg:inline">{e.owner}</span>
-        </a>
-        {earned.length > 0 && (
-          <span className="mt-1 flex gap-1 md:hidden">
-            {earned.map((b) => (
-              <span key={b.key} role="img" aria-label={b.label} title={b.label}>
-                <BadgeIcon k={b.key} lit size={16} />
-              </span>
-            ))}
-          </span>
-        )}
-      </span>
-      <span className={`inline-block w-fit font-narrow text-[13px] font-bold uppercase tracking-[0.05em] ${tier?.pill ?? ""}`}>{tier?.label ?? e.band}</span>
-      <span className="hidden items-center gap-1 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-snow/55 md:flex">
-        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="var(--color-royal)" strokeWidth="2.5" aria-hidden="true">
-          <rect x="5" y="11" width="14" height="10" />
-          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-        </svg>
-        Sealed
-      </span>
-      <span className="hidden gap-1 md:flex">
+    <div id={`voter-${entry.owner}`} className="fan-grid fan-row" data-found={focused}>
+      <span className="fan-num">{entry.rank}</span>
+      <a
+        href={`https://solscan.io/account/${entry.owner}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`View ${entry.owner} on Solscan`}
+      >
+        <span className="xl:hidden">{shortAddr(entry.owner)}</span>
+        <span className="hidden xl:inline">{entry.owner}</span>
+        <ArrowUpRight size={13} aria-hidden />
+      </a>
+      <strong>{tier?.label ?? entry.band}</strong>
+      <span className="fan-rating"><LockKeyhole size={13} aria-hidden />Sealed</span>
+      <span className="fan-icons">
         {BADGES.map((b) => {
-          const line = badgeLine(b, e, resolved);
+          const line = badgeLine(b, entry, resolved);
+          const name = b.kind === "mystery" ? "Mystery badge" : b.label;
+          const earned = badgeLit(b, entry, resolved);
+          const note = b.kind === "mystery" ? "Details to be revealed" : b.kind === "standing" ? (earned ? "Earned" : "Not earned") : line;
           return (
-            <span key={b.key} tabIndex={0} role="img" aria-label={`${b.label}: ${line}`} className="group relative outline-none">
-              <BadgeIcon k={b.key} lit={badgeLit(b, e, resolved)} size={22} />
-              <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-max max-w-[220px] -translate-x-1/2 rounded-md border border-edge bg-plate px-2 py-1 text-left group-hover:block group-focus:block">
-                <span className="block font-narrow text-xs font-bold uppercase tracking-[0.06em] text-sky">{b.label}</span>
-                <span className="block text-xs text-snow/80">{line}</span>
-              </span>
+            <span key={b.key} tabIndex={0} role="img" aria-label={`${name}, ${note}`}>
+              <BadgeIcon k={b.key} lit={earned} size={22} />
+              <span className="fan-tooltip"><b>{name}</b>{note}</span>
             </span>
           );
         })}
       </span>
     </div>
-  );
-}
-
-function PageButton({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="min-h-[40px] rounded-md border-2 border-edge px-3 py-1.5 font-narrow text-sm font-bold uppercase tracking-[0.06em] transition hover:border-sky hover:text-sky disabled:opacity-40 disabled:hover:border-edge disabled:hover:text-snow"
-    >
-      {children}
-    </button>
   );
 }

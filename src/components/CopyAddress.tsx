@@ -1,39 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Copy, Check } from "lucide-react";
 
 export default function CopyAddress({ address }: { address: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const label = <span className="block font-narrow text-[12px] font-bold uppercase tracking-[0.1em] text-snow/55">Contract address</span>;
-  if (!address) {
-    return (
-      <div className="hatch w-full max-w-[520px] rounded-xl border-2 border-dashed border-edge bg-plate px-3 py-2.5">
-        {label}
-        <span className="font-mono text-sm text-snow/70">Drops at launch</span>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = setTimeout(() => setState("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, [state]);
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(address);
-          setState("copied");
-        } catch {
-          setState("failed");
-        }
-        setTimeout(() => setState("idle"), 1800);
-      }}
-      className="press group flex w-full max-w-[520px] items-center gap-3 rounded-xl border-2 border-edge bg-plate px-3 py-2.5 text-left shadow-hard"
-    >
-      <span className="min-w-0 flex-1">
-        {label}
-        <span className="block truncate font-mono text-sm">{address}</span>
-      </span>
-      <span aria-live="polite" className="shrink-0 rounded-full border-2 border-edge bg-royal px-3 py-1 font-narrow text-sm font-bold uppercase tracking-[0.06em]">
-        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}
-      </span>
-    </button>
+    <div className="panel flex w-full max-w-lg items-center gap-2 p-4">
+      <div className="min-w-0 flex-1">
+        <p className="eyebrow mb-1.5">Contract address</p>
+        <p className="font-mono text-xs break-all select-all">{address || "Available at launch"}</p>
+      </div>
+      {address && <button className="btn compact shrink-0" type="button" onClick={async () => {
+        try { await navigator.clipboard.writeText(address); setState("copied"); }
+        catch { setState("failed"); }
+      }} aria-live="polite">
+        {state === "copied" ? <><Check size={14}/> Copied</> : state === "failed" ? "Copy failed" : <><Copy size={14}/> Copy</>}
+      </button>}
+    </div>
   );
 }

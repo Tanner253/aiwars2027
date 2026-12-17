@@ -1,0 +1,71 @@
+.site-nav {
+  height: var(--nav-height); position: sticky; z-index: 40; top: 0;
+  background: rgba(9,10,12,.94); backdrop-filter: blur(20px); border-bottom: 1px solid #222327;
+}
+.nav-inner, .nav-links, .nav-actions, .wordmark { display: flex; align-items: center; }
+.nav-inner { justify-content: space-between; height: 100%; }
+.wordmark { color: #fff; gap: 9px; white-space: nowrap; }
+.wordmark svg { color: var(--accent); }
+.wordmark span {
+  font: 400 25px/1 var(--font-display); transform: skewX(-9deg); text-transform: uppercase;
+  letter-spacing: .012em;
+}
+.nav-links { height: 100%; gap: clamp(22px, 2.6vw, 48px); margin-inline: 24px; }
+.nav-links a, .mobile-nav a { position: relative; font-size: 14px; font-weight: 550; color: #aeb0b7; transition: color .18s; }
+.nav-links a { height: 100%; display: flex; align-items: center; }
+.nav-links a:hover, .nav-links [aria-current], .mobile-nav a:hover { color: white; }
+.nav-links a[aria-current]::after {
+  content: ""; position: absolute; bottom: -1px; width: 100%; background: var(--accent); height: 2px;
+}
+.nav-actions { gap: 12px; }
+.nav-actions .btn { min-height: 39px; padding: 8px 16px; font-size: 13px; }
+.nav-actions .play-btn { background: transparent; border-color: #34363b; }
+.nav-actions .play-btn:hover, .nav-actions .play-btn[aria-pressed=true] { background: #202226; }
+.menu-btn, .mobile-nav { display: none; }
+.site-footer { border-top: 1px solid var(--color-edge); padding: 38px 0 calc(env(safe-area-inset-bottom) + 38px); }
+body:has(.scale-mini) .site-footer { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+@media(max-width:300px) { .site-nav .wordmark span { display: none; } }
+.site-footer a:hover { color: var(--color-sky); }
+.site-footer p { color: #90939d; font-size: 13px; line-height: 1.7; margin-top: 24px; max-width: 960px; }
+.page-head {
+  background: radial-gradient(ellipse 52% 145% at 97% 136%, #ff5c1112, transparent),
+    linear-gradient(to bottom, #101114, #0c0d0f);
+  border-bottom: 1px solid var(--color-edge); position: relative; isolation: isolate;
+}
+.page-head:not(.with-side)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: url('/finish.webp') right center / auto 112% no-repeat;
+  opacity: .55; mask-image: linear-gradient(105deg, transparent 55%, black);
+}
+.page-head > .wrap { display: grid; gap: 32px; align-items: center; padding-block: clamp(42px, 4.5vw, 70px); }
+.page-head.with-side > .wrap { grid-template-columns: minmax(0,1fr) 45%; }
+.page-head h1 { font-size: clamp(50px,5.65vw,86px); margin: 16px 0 0; width: fit-content; max-width: 96%; overflow-wrap: anywhere; }
+.page-head .subtitle { margin-top: 18px; max-width: 560px; font-size: 16px; line-height: 1.62; color: #b6bac1; text-wrap: pretty; }
+@media(max-width:1023px) {
+  .page-head.with-side > .wrap { grid-template-columns: minmax(0,1fr); }
+  .page-head:not(.with-side)::before { opacity: .32; }
+}
+@media(max-width:940px) {
+  .nav-links { display: none; }
+  .menu-btn { display: grid; width: 38px; height: 42px; place-items: center; margin-right: -6px; }
+  .mobile-nav:not([hidden]) { display: block; max-height: calc(100dvh - var(--nav-height)); overflow-y: auto; overscroll-behavior: contain; position: absolute; inset: 100% 0 auto; box-shadow: 0 20px 48px #0009; background: #111215; padding: 10px 0; border-block: 1px solid #27292d; }
+  .mobile-nav a { display: block; padding: 14px 3px; font-size: 16px; }
+  .mobile-nav [aria-current] { color: var(--color-sky); }
+}
+@media(max-width:580px) {
+  .wordmark { gap: 6px; }
+  .wordmark span { font-size: 21px; }
+  .wordmark svg { width: 35px; }
+  .nav-actions { gap: 7px; }
+  .nav-actions .btn { font-size: 12px; min-height: 35px; padding: 8px 11px; gap: 4px; border-radius: 7px; }
+  .nav-actions .play-btn { padding: 8px; border: 0; }
+  .play-btn svg { width: 22px; }
+  .play-btn span { display: none; }
+  .page-head .subtitle { font-size: 15px; margin-top: 14px; }
+  .page-head > .wrap { padding-block: 34px; gap: 24px; }
+  .page-head:not(.with-side)::before { opacity: .2; }
+}
+@media(max-width:355px) {
+  .nav-actions .btn.primary svg { display: none; }
+  .nav-actions { gap: 3px; }
+}

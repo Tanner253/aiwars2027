@@ -1,0 +1,14 @@
+.odds-move { display: inline-flex; align-items: center; gap: 3px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.odds-move span:last-child { font-size: .88em; }
+.trend, .trend svg { display: block; width: 100%; }
+.trend svg { height: 34px; overflow: visible; }
+.large-trend svg { height: 120px; cursor: crosshair; }
+.trend-legend { display: flex; justify-content: space-between; color: #abb0ba; font-size: 12px; margin-bottom: 12px; }
+.trend-legend strong { color: white; }
+.soon { font-size: 12px; background: #ffffff0a; line-height: 1.2; color: #b8bcc3; padding: 5px 10px; border: 1px solid #ffffff14; border-radius: 6px; font-weight: 520; }
+dialog.race-dialog { color: var(--color-snow); padding: 0; width: min(500px,calc(100vw - 28px)); max-height: 88dvh; margin: auto; overscroll-behavior: contain; box-shadow: 0 28px 110px #000b; }
+dialog.race-dialog[open] { animation: rise .2s ease-out; }
+dialog.race-dialog::backdrop { background: #040406be; backdrop-filter: blur(5px); }
+.dialog-content { position: relative; padding: clamp(21px,4vw,32px); }
+.dialog-close { position: absolute; right: 14px; top: 14px; padding: 8px; border-radius: 50%; color: #adb2bb; }
+.dialog-close:hover { background: #fff1; color: white; }
