@@ -1,0 +1,16 @@
+{
+  "name": "marchmadness2027-brand",
+  "private": true,
+  "description": "Renders the $MADNESS logo, banners, share card, icons and X post graphic",
+  "scripts": {
+    "render": "node render.js",
+    "xpost": "node xpost.js"
+  },
+  "dependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/saira-condensed": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "png-to-ico": "^2.1.8"
+  }
+}
