@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useState } from "react";
 
-// The Buzzer Beater game lives in the root layout, so it stays open (or minimized to a pill) while
-// the visitor moves between pages. Its code is only downloaded the first time someone opens it.
-const BuzzerBeater = dynamic(() => import("./BuzzerBeater"), { ssr: false, loading: () => null });
+// The Scale Up game lives in the root layout, so it stays open (or minimized to a pill) while the
+// visitor moves between pages. Its code is only downloaded the first time someone opens it.
+const ScaleUp = dynamic(() => import("./ScaleUp"), { ssr: false, loading: () => null });
 
 export type GameView = "closed" | "open" | "mini";
 type GameState = { view: GameView; toggle: () => void; setView: (v: GameView) => void };
@@ -23,7 +23,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ view, toggle, setView }}>
       {children}
-      {started && <BuzzerBeater view={view} setView={setView} />}
+      {started && <ScaleUp view={view} setView={setView} />}
     </Ctx.Provider>
   );
 }

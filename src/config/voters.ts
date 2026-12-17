@@ -2,7 +2,7 @@
   Fan Card: a read-only leaderboard of every wallet on the 2027 roster.
 
   The claim process publishes these files under VOTER_CARD.rosterUrl (default /data/roster/),
-  on the same cycle as the fee-engine stats, and stops updating them at the final buzzer:
+  on the same cycle as the fee-engine stats, and stops updating them at the 2027 crown:
 
   board-meta.json
     { "totalEntries": 9966, "pageCount": 200, "pageSize": 50 }
@@ -30,11 +30,11 @@ export const PAGE_SIZE = 50;
 
 // Low → high. Labels and blurbs can change freely; the JSON only carries the key.
 export const TIERS = [
-  { key: "VOTER", label: "Walk-On", blurb: "Made the roster. Every wallet starts here.", pill: "text-snow/55" },
-  { key: "VOLUNTEER", label: "Sixth Man", blurb: "Showed up and kept holding.", pill: "text-snow/75" },
-  { key: "ORGANIZER", label: "Starter", blurb: "Early and steady. Every game.", pill: "text-snow" },
-  { key: "DELEGATE", label: "All-American", blurb: "Near the top of the roster.", pill: "text-sky" },
-  { key: "ELECTOR", label: "Legend", blurb: "The very top. Earliest and steadiest.", pill: "rounded-full border-2 border-edge bg-royal px-2 text-snow" },
+  { key: "VOTER", label: "Intern", blurb: "Made the roster. Every wallet starts here.", pill: "text-snow/55" },
+  { key: "VOLUNTEER", label: "Engineer", blurb: "Showed up and kept holding.", pill: "text-snow/75" },
+  { key: "ORGANIZER", label: "Researcher", blurb: "Early and steady. Every checkpoint.", pill: "text-snow" },
+  { key: "DELEGATE", label: "Lead", blurb: "Near the top of the roster.", pill: "text-sky" },
+  { key: "ELECTOR", label: "Founder", blurb: "The very top. Earliest and steadiest.", pill: "rounded-full border border-edge bg-royal px-2 text-snow" },
 ] as const;
 
 export type TierKey = (typeof TIERS)[number]["key"];
@@ -54,30 +54,30 @@ type BadgeDef = {
 
 // Canonical order: the badge strip always shows these slots in this order.
 export const BADGES = [
-  { key: "REGISTERED", label: "Courtside", how: "made the roster", kind: "standing" },
-  { key: "STANDARD_BEARER", label: "Captain", how: "carried $madness", kind: "standing" },
-  { key: "DIE_HARD", label: "Die-Hard", how: "held on after they were eliminated", kind: "standing" },
-  { key: "BIG_TENT", label: "Bracketologist", how: "five teams, one wallet", kind: "standing" },
+  { key: "REGISTERED", label: "Early Access", how: "made the roster", kind: "standing" },
+  { key: "STANDARD_BEARER", label: "Main Character", how: "carried $aiwars", kind: "standing" },
+  { key: "DIE_HARD", label: "True Believer", how: "held a lab through a week its odds fell", kind: "standing" },
+  { key: "BIG_TENT", label: "Ensemble", how: "five labs, one wallet", kind: "standing" },
   {
     key: "NOMINEE",
-    label: "Final Four",
-    how: "held a Final Four team when the Final Four was set",
+    label: "2026 Crown",
+    how: "held the lab that took #1 at the 2026 crown",
     kind: "result",
-    resolvesAt: "resolves Mar 28",
+    resolvesAt: "resolves Dec 31, 2026",
   },
   {
     key: "RUNNER_UP",
     label: "Runner-Up",
-    how: "held the runner-up at the final buzzer",
+    how: "held the #2 lab at the 2027 crown",
     kind: "result",
-    resolvesAt: "resolves Apr 5",
+    resolvesAt: "resolves Dec 31, 2027",
   },
   {
     key: "PRESIDENT_ELECT",
-    label: "Champion",
-    how: "held the champion at the final buzzer",
+    label: "2027 Crown",
+    how: "held the lab that took #1 at the 2027 crown",
     kind: "result",
-    resolvesAt: "resolves Apr 5",
+    resolvesAt: "resolves Dec 31, 2027",
   },
   { key: "MYSTERY", label: "?", how: "?", kind: "mystery" },
 ] as const satisfies readonly BadgeDef[];

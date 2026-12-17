@@ -9,13 +9,13 @@ export type LaunchedCoin = { mint: string; symbol: string; name: string; image: 
 
 export type Mints = {
   main: string;
-  // Team id → contract address.
+  // Lab id → contract address.
   byId: Record<string, string>;
-  // Team id → the launched coin's own ticker (shown instead of the config's).
+  // Lab id → the launched coin's own ticker (shown instead of the config's).
   symbols: Record<string, string>;
-  // Group coin id (big12, sec, bigten, acc, bigeast) → contract address.
+  // Group coin id (usa, china) → contract address.
   groups: Record<string, string>;
-  // Every other coin the wallet launched (player coins, paired to a team coin), oldest first.
+  // Every other coin the wallet launched (model coins, paired to a lab coin), oldest first.
   others: LaunchedCoin[];
   // At least one coin is live.
   any: boolean;
@@ -25,8 +25,8 @@ const norm = (s: string) => s.replace(/[^a-z0-9]/gi, "").toUpperCase();
 
 const longest = (hits: { id: string; len: number }[]) => hits.sort((a, b) => b.len - a.len)[0]?.id ?? null;
 
-// Which team a launched coin is: the team's full name inside the coin's name first (tickers get
-// reused), else its ticker ($DUKE), else the team's ticker inside the coin's ticker ($GODUKE).
+// Which lab a launched coin is: the lab's name inside the coin's name first ("OpenAI to Win";
+// tickers get reused), else its ticker ($OAIWIN), else the lab's ticker inside the coin's ticker.
 // Longest match wins.
 export function teamFor(coin: Pick<LaunchedCoin, "symbol" | "name">): string | null {
   const t = norm(coin.symbol);
@@ -38,11 +38,11 @@ export function teamFor(coin: Pick<LaunchedCoin, "symbol" | "name">): string | n
   return longest(TEAMS.filter((c) => t && t.includes(norm(c.ticker))).map((c) => ({ id: c.id, len: c.ticker.length })));
 }
 
-// The conference coins match on their exact ticker or name ("BIG12", "Big East") only.
+// The group coins match on their exact ticker or name ("USAAI", "China AI") only.
 const groupFor = (coin: Pick<LaunchedCoin, "symbol" | "name">) =>
   GROUP_COINS.find((g) => norm(coin.symbol) === norm(g.ticker) || norm(coin.name) === norm(g.name))?.id ?? null;
 
-// `coins` come oldest first; if a team was launched twice the first coin wins (relaunches had
+// `coins` come oldest first; if a lab was launched twice the first coin wins (relaunches had
 // less traction). Addresses typed into the config win over both.
 export function resolveMints(coins: LaunchedCoin[]): Mints {
   let main = "";

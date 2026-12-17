@@ -9,14 +9,14 @@ import { Segmented } from "../ui";
 
 type Filter = "upcoming" | "past" | "all";
 
-// Eliminations with a date show up in the calendar as decided events.
+// Labs that drop out of the race, with a date, show up in the calendar as decided events.
 const DROPOUTS: RaceEvent[] = TEAMS.filter((c) => c.status === "out" && c.outDate).map((c) => ({
   id: `out-${c.id}`,
-  title: `${c.name} eliminated`,
-  stage: c.outAt ?? "season",
+  title: `${c.name} out of the race`,
+  stage: c.outAt ?? "q1",
   date: c.outDate!,
   place: CONFERENCES[c.conference].name,
-  conference: c.conference,
+  conference: c.conference === "OTHER" ? undefined : c.conference,
   result: "Out",
 }));
 
@@ -60,7 +60,7 @@ export default function Calendar() {
             { v: "all", l: "All" },
           ]}
         />
-        <span className="font-narrow text-xs font-bold uppercase tracking-[0.07em] text-snow/55">Tip-off times are added as they're announced</span>
+        <span className="font-narrow text-xs font-bold uppercase tracking-[0.07em] text-snow/55">Every check is at noon ET</span>
       </div>
 
       {now !== null && list.length === 0 ? (
@@ -110,7 +110,7 @@ function EventCard({ e, past, today }: { e: RaceEvent; past: boolean; today: boo
       </div>
       <div className="min-w-0 flex-1 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          {today && <span className="rounded-sm bg-down px-1.5 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-snow">● Game day</span>}
+          {today && <span className="rounded-sm bg-down px-1.5 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-snow">● Check day</span>}
           {e.conference && <ConferenceTag conference={e.conference} />}
           <span className="font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-snow/55">{stageLabel(e.stage)}</span>
         </div>

@@ -5,7 +5,7 @@ import { fmtCompact, fmtNum, timeAgo } from "@/lib/format";
 import { useMarket } from "@/lib/market-context";
 import { useNow } from "@/lib/useNow";
 
-// The burn meter: the live $MADNESS burn count, how much of the supply is gone, and when the last burn landed.
+// The burn meter: the live $AIWARS burn count, how much of the supply is gone, and when the last burn landed.
 export default function BurnCam() {
   const { stats, loaded, statsFailed, mints } = useMarket();
   const now = useNow();

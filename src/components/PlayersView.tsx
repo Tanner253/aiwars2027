@@ -10,8 +10,8 @@ import SectionTitle from "./SectionTitle";
 import TeamBadge from "./TeamBadge";
 import { StatBlock, Wrap } from "./ui";
 
-// Player coins, each paired to its team's coin. They're found on their own: any coin the creator
-// wallet launches that trades against a team coin is listed here.
+// Model coins, each paired to its lab's coin. They're found on their own: any coin the creator
+// wallet launches that trades against a lab coin is listed here.
 export default function PlayersView() {
   const rows = usePlayerRows();
   const { loaded, mints } = useMarket();
@@ -26,14 +26,14 @@ export default function PlayersView() {
     <>
       <PageHero
         variant="hoop"
-        kicker="Paired to their teams"
-        title="The Players"
+        kicker="Paired to their labs"
+        title="The Models"
         titleClass="text-[clamp(48px,7vw,104px)]"
-        subtitle={`Player coins trade against their team's coin, and every team coin trades against $${SITE.ticker}. Every player buy is buy volume for the team and for $${SITE.ticker}.`}
+        subtitle={`Model coins trade against their lab's coin, and every lab coin trades against $${SITE.ticker}. Every model buy is buy volume for the lab and for $${SITE.ticker}.`}
         aside={
           <div className="grid auto-rows-fr grid-cols-2 gap-3 md:w-[440px]">
-            <StatBlock tone="ink" label="Player coins" value={loaded ? rows.length : "—"} valueClass="text-[clamp(26px,3vw,38px)]" />
-            <StatBlock label="Teams with players" value={loaded ? teams : "—"} valueClass="text-[clamp(22px,2.6vw,34px)]" />
+            <StatBlock tone="ink" label="Model coins" value={loaded ? rows.length : "—"} valueClass="text-[clamp(26px,3vw,38px)]" />
+            <StatBlock label="Labs with models" value={loaded ? teams : "—"} valueClass="text-[clamp(22px,2.6vw,34px)]" />
             <StatBlock tone="volt" label="Total market cap" value={live.length ? fmtUsdShort(totalCap) : "—"} valueClass="text-[clamp(22px,2.6vw,34px)]" />
             <StatBlock tone="hoop" label="24h volume" value={live.length ? fmtUsdShort(totalVol) : "—"} valueClass="text-[clamp(22px,2.6vw,34px)]" />
           </div>
@@ -58,13 +58,13 @@ export default function PlayersView() {
           </div>
         ) : (
           <div className="panel mt-8 rounded-xl p-8 text-center">
-            <div className="font-display font-black text-3xl ">No player coins yet</div>
+            <div className="font-display font-black text-3xl ">No model coins yet</div>
             <p className="mt-2 text-snow/75">They show up here as soon as they launch.</p>
           </div>
         )}
 
         <p className="mt-5 font-narrow text-sm font-bold uppercase tracking-[0.06em] text-snow/55">
-          Player coin fees are paid in the team coin and burned.
+          Model coin fees are paid in the lab coin and burned.
         </p>
       </Wrap>
 
@@ -73,15 +73,15 @@ export default function PlayersView() {
   );
 }
 
-// Player → team → $MADNESS, with a live example when there is one.
+// Model → lab → $AIWARS, with a live example when there is one.
 function PairingChain({ example }: { example?: PlayerRow }) {
   const steps = [
-    { k: "Player coin", v: example ? `$${example.ticker}` : "$PLAYER", note: "trades against" },
-    { k: "Team coin", v: example ? `$${example.team.ticker}` : "$TEAM", note: "trades against" },
+    { k: "Model coin", v: example ? `$${example.ticker}` : "$MODEL", note: "trades against" },
+    { k: "Lab coin", v: example ? `$${example.team.ticker}` : "$LAB", note: "trades against" },
     { k: "The main coin", v: `$${SITE.ticker}`, note: "" },
   ];
   return (
-    <ol className="panel grid gap-3 rounded-xl p-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center sm:p-5" aria-label="How player coins are paired">
+    <ol className="panel grid gap-3 rounded-xl p-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center sm:p-5" aria-label="How model coins are paired">
       {steps.map((s, i) => (
         <li key={s.k} className="contents">
           <div className={`rounded-md border px-4 py-3 ${i === 2 ? "border-edge bg-royal/40" : "border-edge bg-plate"}`}>
@@ -101,14 +101,14 @@ function PairingChain({ example }: { example?: PlayerRow }) {
   );
 }
 
-// Teams that have player coins, each with its players.
+// Labs that have model coins, each with its models.
 function ByTeam({ rows }: { rows: PlayerRow[] }) {
   const groups = new Map<string, PlayerRow[]>();
   for (const r of rows) groups.set(r.team.id, [...(groups.get(r.team.id) ?? []), r]);
   return (
     <section className="py-14 sm:py-20">
       <Wrap>
-        <SectionTitle kicker="By team" title="Who plays for who" />
+        <SectionTitle kicker="By lab" title="Who built what" />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[...groups.values()].map((ps) => {
             const t = ps[0].team;
@@ -116,7 +116,7 @@ function ByTeam({ rows }: { rows: PlayerRow[] }) {
               <li key={t.id} className="panel flex items-center gap-3 rounded-xl p-3">
                 <TeamBadge c={t} size={44} />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/teams/#${t.id}`} className="block font-bold uppercase leading-tight hover:text-sky">
+                  <Link href={`/labs/#${t.id}`} className="block font-bold uppercase leading-tight hover:text-sky">
                     {t.name}
                   </Link>
                   <div className="mt-0.5 font-narrow text-[12px] font-bold uppercase tracking-[0.05em] text-snow/70">

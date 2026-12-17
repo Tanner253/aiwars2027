@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Geist, Geist_Mono } from "next/font/google";
+import { Chakra_Petch, Geist, JetBrains_Mono, Saira_Condensed } from "next/font/google";
 import BurnCelebration from "@/components/BurnCelebration";
 import Footer from "@/components/Footer";
 import { GameProvider } from "@/components/game/GameProvider";
@@ -12,11 +12,12 @@ import { share } from "@/lib/og";
 import { ENTERED_SCRIPT } from "@/lib/splash";
 import "./globals.css";
 
-const display = Archivo({ subsets: ["latin"], axes: ["wdth"], style: ["normal", "italic"], variable: "--ff-display" });
+const display = Chakra_Petch({ subsets: ["latin"], weight: ["600", "700"], variable: "--ff-display" });
+const narrow = Saira_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--ff-narrow" });
 const sans = Geist({ subsets: ["latin"], variable: "--ff-sans" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--ff-mono" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--ff-mono" });
 
-const description = `The 2027 tournament on-chain. One memecoin per title contender, all feeding $${SITE.ticker} on the road to the ${SITE.gameName}. Exclusively on pump.fun.`;
+const description = `The AI race on-chain. One memecoin per frontier lab, all feeding $${SITE.ticker} on the road to the ${SITE.gameName}. Exclusively on pump.fun.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   ...share(`${SITE.name} | $${SITE.ticker}`, description),
 };
 
-export const viewport: Viewport = { themeColor: "#0a0b0d", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#07060b", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: ENTERED_SCRIPT }} />
       </head>
-      <body className={`${display.variable} ${sans.variable} ${mono.variable} font-sans antialiased`}>
+      <body className={`${display.variable} ${narrow.variable} ${sans.variable} ${mono.variable} font-sans antialiased`}>
         <MarketProvider>
           <GameProvider>
             {DEMO && (

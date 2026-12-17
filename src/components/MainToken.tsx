@@ -31,7 +31,7 @@ export default function MainToken() {
         kicker="The main coin"
         title={`$${SITE.ticker}`}
         titleClass="text-[clamp(40px,9vw,72px)] lg:text-[56px] xl:text-[80px]"
-        subtitle="Every team coin's fees buy it and burn it. Watch the burn live."
+        subtitle="Every lab coin's fees buy it and burn it. Watch the burn live."
         aside={
           <div className="w-full lg:w-[420px] xl:w-[520px]">
             <BurnCam />

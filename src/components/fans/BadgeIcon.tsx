@@ -2,38 +2,43 @@ import type { BadgeKey } from "@/config/voters";
 
 // Small shield-framed glyphs for the 8 Fan Card badges.
 const GLYPHS: Record<BadgeKey, React.ReactNode> = {
-  // Courtside: a ticket.
+  // Early Access: a pass.
   REGISTERED: (
     <>
       <path d="M5 8h14v2.5a1.5 1.5 0 0 0 0 3V16H5v-2.5a1.5 1.5 0 0 0 0-3z" />
       <path d="M14 8v8" strokeDasharray="1.5 1.5" />
     </>
   ),
-  // Captain: the "C" patch.
+  // Main Character: a prompt cursor.
   STANDARD_BEARER: (
     <>
-      <rect x="6" y="6" width="12" height="12" rx="2" />
-      <path d="M14.5 9.5a3.5 3.5 0 1 0 0 5" />
+      <rect x="5" y="6" width="14" height="12" rx="2" />
+      <path d="M8 10l2.5 2L8 14M12 14h4" />
     </>
   ),
-  // Die-Hard: a foam finger.
+  // True Believer: a line that dips and comes back up.
   DIE_HARD: (
     <>
-      <path d="M10 18v-6H8.5a1.5 1.5 0 0 1 0-3H10V5.5a1.5 1.5 0 0 1 3 0V9h2.5a1.5 1.5 0 0 1 1.5 1.5V18z" />
+      <path d="M5 9l4 5 3-3 7 5" />
+      <path d="M15 16h4v-4" />
     </>
   ),
-  // Bracketologist: a bracket.
+  // Ensemble: five dots, one network.
   BIG_TENT: (
     <>
-      <path d="M4 6h4v4H4M4 14h4v4H4M8 8h3v8H8M11 12h3" />
-      <path d="M20 6h-4v4h4M20 14h-4v4h4M16 8h-2v8h2" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="6" cy="7" r="1.6" />
+      <circle cx="18" cy="7" r="1.6" />
+      <circle cx="6" cy="17" r="1.6" />
+      <circle cx="18" cy="17" r="1.6" />
+      <path d="M7.3 8l3.4 3M16.7 8l-3.4 3M7.3 16l3.4-3M16.7 16l-3.4-3" />
     </>
   ),
-  // Final Four: a pennant.
+  // 2026 Crown: a small crown.
   NOMINEE: (
     <>
-      <path d="M7 19V5" />
-      <path d="M7 6l11 3.5L7 13" />
+      <path d="M6 16l-1-8 4 3 3-5 3 5 4-3-1 8z" />
+      <path d="M6 18.5h12" />
     </>
   ),
   // Runner-Up: a medal.
@@ -43,12 +48,11 @@ const GLYPHS: Record<BadgeKey, React.ReactNode> = {
       <path d="M9.5 10.5 8 5h3l1 3 1-3h3l-1.5 5.5" />
     </>
   ),
-  // Champion: the net, cut down.
+  // 2027 Crown: a trophy.
   PRESIDENT_ELECT: (
     <>
-      <path d="M5 6h14" />
-      <path d="M6.5 6 9 18h6l2.5-12" />
-      <path d="M9.5 6l3 6-2 6M14.5 6l-3 6 2 6M7.5 11h9" />
+      <path d="M8 5h8v5a4 4 0 0 1-8 0z" />
+      <path d="M8 7H5.5a2.5 2.5 0 0 0 2.5 4M16 7h2.5a2.5 2.5 0 0 1-2.5 4M12 14v3M9 19h6" />
     </>
   ),
   MYSTERY: <path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.1" />,

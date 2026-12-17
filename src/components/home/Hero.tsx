@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { TEAMS } from "@/config/candidates";
-import { GROUP_COINS } from "@/config/parties";
-import { CURRENT_STAGE, stageLabel } from "@/config/race";
+import { CURRENT_STAGE, checkTime, stageLabel } from "@/config/race";
 import { SITE } from "@/config/site";
 import { fmtCompact, fmtNum, fmtUsd } from "@/lib/format";
 import { useMarket } from "@/lib/market-context";
@@ -12,27 +11,33 @@ import BuyButton from "../BuyButton";
 import { Chip, LiveDot, Note, StatBlock, Wrap } from "../ui";
 import Scoreboard from "./Scoreboard";
 
-// Eight lines narrowing to one, drawn big and faint in blue behind the hero.
-function BracketLines({ className = "" }: { className?: string }) {
-  const rows = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 30 + i * 70);
-  const d = [
-    ...[0, 2, 4, 6].map((i) => `M0 ${rows[i]}H120V${rows[i + 1]}H0`),
-    ...[0, 4].map((i) => `M120 ${(rows[i] + rows[i + 1]) / 2}H230V${(rows[i + 2] + rows[i + 3]) / 2}H120`),
-    `M230 ${(rows[0] + rows[3]) / 2}H330V${(rows[4] + rows[7]) / 2}H230`,
-    `M330 ${(rows[0] + rows[7]) / 2}H420`,
-  ].join("");
+// A leaderboard drawn big and faint behind the hero: ranked bars, longest on top.
+function RankBars({ className = "" }: { className?: string }) {
+  const bars = [400, 340, 290, 220, 180, 140, 110, 80];
   return (
-    <svg viewBox="0 0 420 560" className={className} fill="none" stroke="currentColor" strokeWidth="9" strokeLinejoin="miter" aria-hidden="true">
-      <path d={d} />
+    <svg viewBox="0 0 460 560" className={className} fill="currentColor" aria-hidden="true">
+      {bars.map((w, i) => (
+        <g key={i}>
+          <rect x="0" y={20 + i * 66} width="34" height="40" rx="4" opacity="0.6" />
+          <rect x="46" y={20 + i * 66} width={w} height="40" rx="4" />
+        </g>
+      ))}
     </svg>
   );
 }
+
+// The next crown: Dec 31, 2026 until it passes, then Dec 31, 2027.
+const CROWNS = [
+  { at: checkTime(SITE.titleDay), name: SITE.titleName, sub: "Thu, Dec 31, 2026 · noon ET" },
+  { at: Date.parse(SITE.gameDay), name: SITE.gameName, sub: "Fri, Dec 31, 2027 · noon ET" },
+];
 
 export default function Hero() {
   const { markets, stats, mints, loaded, statsFailed, marketsFailed } = useMarket();
   const now = useNow();
   const caps = Object.values(markets).map((m) => m.marketCap);
-  const days = now === null ? null : splitDuration(Date.parse(SITE.gameDay) - now).days;
+  const crown = CROWNS.find((c) => now === null || c.at > now) ?? CROWNS[1];
+  const days = now === null ? null : Math.max(0, splitDuration(crown.at - now).days);
 
   const burned = !loaded ? null : stats ? (
     <>
@@ -49,34 +54,32 @@ export default function Hero() {
 
   return (
     <section className="relative overflow-hidden border-b border-edge">
-      <BracketLines className="pointer-events-none absolute -right-10 top-6 hidden h-[620px] -scale-x-100 text-royal/25 lg:block" />
+      <RankBars className="pointer-events-none absolute -right-16 top-6 hidden h-[620px] -scale-x-100 text-royal/20 lg:block" />
       <Wrap className="relative grid gap-10 pb-8 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap gap-2">
             <Chip tone="ink">
               <LiveDot color="var(--color-snow)" /> {stageLabel(CURRENT_STAGE)}
             </Chip>
-            <Chip>
-              {SITE.gameName} · Detroit · Apr 3–5, 2027
-            </Chip>
+            <Chip>Text Arena #1 · checked at noon ET</Chip>
           </div>
-          <h1 className="mt-6 font-display text-[clamp(52px,7vw,108px)] font-black leading-[0.86] tracking-[-0.005em]">
-            <span className="whitespace-nowrap">The madness,</span>
+          <h1 className="mt-6 font-display text-[clamp(46px,6.6vw,100px)] leading-[0.9] tracking-[-0.02em]">
+            <span className="whitespace-nowrap">The AI race,</span>
             <br />
             <span className="hl whitespace-nowrap">on-chain.</span>
           </h1>
-          <div aria-hidden="true" className="dashes ml-3 mt-6 w-72 max-w-full" />
+          <div aria-hidden="true" className="dashes mt-6 w-72 max-w-full" />
           <p className="mt-6 max-w-xl text-lg text-fog sm:text-xl">
-            One coin per title contender and one per conference, all feeding ${SITE.ticker} on the road to the {SITE.gameName}.
+            One coin per frontier lab and one each for the USA and China, all feeding ${SITE.ticker} on the road to the {SITE.gameName}.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <BuyButton size="lg" />
-            <Link href="/teams/" className="-skew-x-12 border border-line/60 px-6 py-3.5 transition hover:border-sky hover:bg-plate">
-              <span className="inline-block skew-x-12 font-narrow text-lg font-black uppercase tracking-[0.06em]">Browse the field →</span>
+            <Link href="/labs/" className="rounded-md border border-line/60 px-6 py-3.5 transition hover:border-sky hover:bg-plate hover:shadow-hard-sm">
+              <span className="font-narrow text-lg font-bold uppercase tracking-[0.06em]">See the leaderboard →</span>
             </Link>
           </div>
           <Note className="mt-6 text-lg">
-            {TEAMS.length} teams · {GROUP_COINS.length} conferences · every trade burns ${SITE.ticker}
+            {TEAMS.length} labs · USA vs China · every trade burns ${SITE.ticker}
           </Note>
         </div>
         <div className="min-w-0">
@@ -97,7 +100,7 @@ export default function Hero() {
             value={ecoCap ?? <span className="skeleton inline-block h-10 w-40 align-middle">loading</span>}
             valueClass={ecoCap === "Pre-launch" ? small : undefined}
           />
-          <StatBlock tone="hoop" label="Days to the Final Four" value={days === null ? "—" : days} sub="Sat, Apr 3, 2027 · Ford Field" />
+          <StatBlock tone="hoop" label={`Days to the ${crown.name}`} value={days === null ? "—" : days} sub={crown.sub} />
         </div>
       </Wrap>
     </section>

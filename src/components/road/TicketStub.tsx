@@ -4,33 +4,33 @@ import { useEffect } from "react";
 import { seeded } from "@/lib/market";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-// A game-day ticket stub, stamped "Picks in", in our colours.
+// A pass for the crown, stamped "Picks in", in our colours.
 export function Stub({ size = 220, className = "" }: { size?: number; className?: string }) {
   return (
     <svg viewBox="0 0 240 120" width={size} height={(size * 120) / 240} className={className} role="img" aria-label="Picks in ticket stub">
-      <path d="M8 4h224a4 4 0 0 1 4 4v34a18 18 0 0 0 0 36v34a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V78a18 18 0 0 0 0-36V8a4 4 0 0 1 4-4z" fill="#f3f5f7" stroke="#0a0b0d" strokeWidth="3" />
-      <rect x="10" y="10" width="160" height="24" fill="#0a0b0d" />
-      <text x="90" y="27" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="800" fontSize="15" letterSpacing="1.5" fill="#6aa8ff">
-        FINAL FOUR 2027
+      <path d="M8 4h224a4 4 0 0 1 4 4v34a18 18 0 0 0 0 36v34a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V78a18 18 0 0 0 0-36V8a4 4 0 0 1 4-4z" fill="#f2f0fa" stroke="#07060b" strokeWidth="3" />
+      <rect x="10" y="10" width="160" height="24" fill="#07060b" />
+      <text x="90" y="27" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontSize="15" letterSpacing="1.5" fill="#35e8d5">
+        AI WARS 2027
       </text>
-      <text x="90" y="72" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="800" fontSize="34" letterSpacing="-1" fill="#0a0b0d">
+      <text x="90" y="72" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontSize="32" letterSpacing="-0.5" fill="#07060b">
         PICKS IN
       </text>
-      <text x="90" y="96" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontStretch="75%" fontSize="13" letterSpacing="1.5" fill="#1d66db">
-        APR 3–5 · DETROIT · ON-CHAIN
+      <text x="90" y="96" textAnchor="middle" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontSize="12" letterSpacing="1.2" fill="#6d35ff">
+        DEC 31, 2027 · NOON ET · ON-CHAIN
       </text>
-      <path d="M180 10v100" stroke="#0a0b0d" strokeWidth="2" strokeDasharray="4 5" />
-      <text x="208" y="62" textAnchor="middle" transform="rotate(-90 208 62)" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontStretch="75%" fontSize="13" letterSpacing="1.5" fill="#0a0b0d">
-        ADMIT ONE
+      <path d="M180 10v100" stroke="#07060b" strokeWidth="2" strokeDasharray="4 5" />
+      <text x="208" y="62" textAnchor="middle" transform="rotate(-90 208 62)" fontFamily="var(--ff-display), sans-serif" fontWeight="700" fontSize="13" letterSpacing="1.5" fill="#07060b">
+        COMMITTED
       </text>
       {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={20 + i * 40} y="104" width="22" height="6" fill="#1d66db" />
+        <rect key={i} x={20 + i * 40} y="104" width="22" height="6" fill={i ? "#6d35ff" : "#35e8d5"} />
       ))}
     </svg>
   );
 }
 
-const COLORS = ["#1d66db", "#6aa8ff", "#f3f5f7", "#c4c8cd", "#ff6b1a", "#0d47a8"];
+const COLORS = ["#6d35ff", "#35e8d5", "#f2f0fa", "#8e86a8", "#ff3d71", "#4a1fc2"];
 const PIECES = (() => {
   const r = seeded("confetti");
   return Array.from({ length: 54 }, (_, i) => {

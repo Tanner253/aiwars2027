@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TEAMS, isAlive } from "@/config/candidates";
-import { CURRENT_STAGE, nextDatedEvent, stageLabel, upcomingEvents } from "@/config/race";
+import { CONFERENCES } from "@/config/candidates";
+import { CURRENT_STAGE, checkTime, nextDatedEvent, stageLabel, upcomingEvents } from "@/config/race";
 import { SITE } from "@/config/site";
-import { fmtDate } from "@/lib/format";
-import { useMarket } from "@/lib/market-context";
+import { fmtDate, fmtOdds } from "@/lib/format";
+import { useMarket, useTeamRows } from "@/lib/market-context";
 import { pad2, splitDuration, useNow } from "@/lib/useNow";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import { nextCycleTarget } from "../Countdown";
@@ -13,10 +13,10 @@ import FlipTile from "../FlipTile";
 import TeamBadge from "../TeamBadge";
 import { LiveDot } from "../ui";
 
-const PANELS = ["Next round", "Next burn", "Alive", "Up next"] as const;
+const PANELS = ["Next check", "Next burn", "Leader", "Up next"] as const;
 const ROTATE_MS = 9000;
 
-// The game card: one card with tabs that cycles through the tournament's key numbers.
+// The race card: one card with tabs that cycles through the race's key numbers.
 export default function Scoreboard() {
   const [panel, setPanel] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -31,7 +31,7 @@ export default function Scoreboard() {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Season scoreboard"
+      aria-label="Race scoreboard"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -40,7 +40,7 @@ export default function Scoreboard() {
     >
       <div className="flex items-center justify-between gap-3 bg-plate-2 px-4 py-2.5 text-snow">
         <span className="flex items-center gap-2 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-sky">
-          <LiveDot color="var(--color-sky)" /> ${SITE.ticker} game card
+          <LiveDot color="var(--color-sky)" /> ${SITE.ticker} race card
         </span>
         <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-snow/70">{stageLabel(CURRENT_STAGE)}</span>
       </div>
@@ -76,7 +76,7 @@ export default function Scoreboard() {
         <div key={panel} className="animate-rise">
           {panel === 0 && <NextRound />}
           {panel === 1 && <NextBurn />}
-          {panel === 2 && <Remaining />}
+          {panel === 2 && <Leader />}
           {panel === 3 && <UpNext />}
         </div>
       </div>
@@ -85,7 +85,7 @@ export default function Scoreboard() {
 }
 
 function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="font-display text-[clamp(26px,3vw,34px)] font-black leading-none tracking-[-0.01em]">{children}</h2>;
+  return <h2 className="font-display text-[clamp(24px,2.8vw,32px)] leading-none tracking-[-0.01em]">{children}</h2>;
 }
 
 const caption = "mt-4 font-narrow text-base font-bold uppercase tracking-[0.06em] text-snow/65";
@@ -93,12 +93,12 @@ const caption = "mt-4 font-narrow text-base font-bold uppercase tracking-[0.06em
 function NextRound() {
   const now = useNow();
   const event = now === null ? null : nextDatedEvent(now);
-  const target = event?.date ? Date.parse(`${event.date}T00:00:00-04:00`) : Date.parse(SITE.gameDay);
+  const target = event?.date ? checkTime(event.date) : Date.parse(SITE.gameDay);
   const d = now === null ? null : splitDuration(target - now);
   return (
     <>
       <PanelTitle>
-        Next round <span className="text-sky">in</span>
+        Next check <span className="text-sky">in</span>
       </PanelTitle>
       <div className="mt-5 flex gap-2 sm:gap-3">
         <FlipTile size="lg" value={d ? String(d.days) : "—"} unit="Days" />
@@ -106,7 +106,7 @@ function NextRound() {
         <FlipTile size="lg" value={d ? pad2(d.mins) : "—"} unit="Mins" />
         <FlipTile size="lg" value={d ? pad2(d.secs) : "—"} unit="Secs" />
       </div>
-      <p className={caption}>{event ? `${event.title} · ${fmtDate(event.date!, true)}` : `${SITE.gameName} · Apr 3, 2027`}</p>
+      <p className={caption}>{event ? `${event.title} · ${fmtDate(event.date!, true)} · noon ET` : `${SITE.gameName} · Dec 31, 2027`}</p>
     </>
   );
 }
@@ -128,7 +128,7 @@ function NextBurn() {
           <FlipTile size="lg" value={pad2(d.secs)} unit="Secs" />
         </div>
       ) : (
-        <div className="hatch mt-5 rounded-xl border-2 border-dashed border-edge px-4 py-7 text-center font-display text-2xl font-black tracking-[-0.01em]">
+        <div className="hatch mt-5 rounded-xl border-2 border-dashed border-edge px-4 py-7 text-center font-display text-2xl tracking-[-0.01em]">
           Burns start at launch
         </div>
       )}
@@ -137,27 +137,41 @@ function NextBurn() {
   );
 }
 
-function Remaining() {
-  const alive = TEAMS.filter(isAlive);
+function Leader() {
+  const { oddsLoaded } = useMarket();
+  const rows = [...useTeamRows()].filter((r) => r.odds !== null).sort((a, b) => b.odds! - a.odds!);
+  const top = rows[0];
+  if (!top)
+    return (
+      <>
+        <PanelTitle>Who holds #1?</PanelTitle>
+        <p className={caption}>{oddsLoaded ? "Odds unavailable right now" : "Loading Polymarket odds…"}</p>
+      </>
+    );
+  const max = top.odds!;
   return (
     <>
-      <div className="flex items-end gap-3">
-        <span className="font-display text-[clamp(64px,8vw,92px)] font-black leading-[0.78] tracking-[-0.01em] text-sky">{alive.length}</span>
-        <PanelTitle>
-          coin teams
-          <br />
-          still alive
-        </PanelTitle>
+      <div className="flex items-center gap-4">
+        <TeamBadge c={top} size={64} />
+        <div className="min-w-0">
+          <div className="font-narrow text-sm font-bold uppercase tracking-[0.08em] text-sky">Favorite to hold #1</div>
+          <PanelTitle>{top.school}</PanelTitle>
+        </div>
+        <span className="ml-auto font-display text-[clamp(34px,4vw,48px)] leading-none tabular-nums text-sky">{fmtOdds(top.odds)}</span>
       </div>
-      <ul className="mt-5 grid grid-cols-6 gap-x-1 gap-y-2.5 sm:grid-cols-8">
-        {alive.map((c) => (
-          <li key={c.id} className="flex flex-col items-center gap-1">
-            <TeamBadge c={c} size={34} />
-            <span className="max-w-full truncate font-narrow text-[11px] font-bold uppercase text-snow/70">{c.abbr}</span>
+      <ul className="mt-4 space-y-1.5">
+        {rows.slice(1, 5).map((r, i) => (
+          <li key={r.id} className="grid grid-cols-[18px_24px_minmax(0,1fr)_52px] items-center gap-2">
+            <span className="font-mono text-xs text-snow/55">{i + 2}</span>
+            <TeamBadge c={r} size={22} />
+            <span className="relative h-6 overflow-hidden rounded bg-night">
+              <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(3, (r.odds! / max) * 100)}%`, background: CONFERENCES[r.conference].color, opacity: 0.55 }} />
+              <span className="relative px-2 font-narrow text-[13px] font-bold uppercase leading-6 tracking-[0.04em]">{r.school}</span>
+            </span>
+            <span className="text-right font-mono text-xs tabular-nums text-snow/75">{fmtOdds(r.odds)}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 font-hand text-lg text-sky">survive and advance!</p>
     </>
   );
 }

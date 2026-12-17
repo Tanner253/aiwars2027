@@ -143,7 +143,7 @@ function Illustration({ step }: { step: number }) {
       <svg viewBox="0 0 200 140" className="w-full max-w-[280px]" aria-hidden="true">
         <g style={{ transformOrigin: "100px 128px", animation: "flame 0.6s ease-in-out infinite" }}>
           <path d="M100 20c18 26 38 40 38 70a38 38 0 0 1-76 0c0-18 10-26 18-38 2 14 8 20 14 22-2-22 0-38 6-54z" fill="var(--color-ball)" stroke="var(--color-snow)" strokeWidth="4" />
-          <path d="M100 66c10 12 18 20 18 34a18 18 0 0 1-36 0c0-12 10-20 18-34z" fill="var(--color-sec-hi)" stroke="var(--color-snow)" strokeWidth="3" />
+          <path d="M100 66c10 12 18 20 18 34a18 18 0 0 1-36 0c0-12 10-20 18-34z" fill="var(--color-sky)" stroke="var(--color-snow)" strokeWidth="3" />
         </g>
         <circle cx="100" cy="10" r="8" fill="var(--color-plate)" stroke="var(--color-snow)" strokeWidth="3" style={{ ["--dx" as string]: "0px", animation: "coin-in 1.6s ease-in infinite" }} />
       </svg>

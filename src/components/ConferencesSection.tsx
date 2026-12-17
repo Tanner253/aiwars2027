@@ -8,14 +8,14 @@ import { useMarket } from "@/lib/market-context";
 import SectionTitle from "./SectionTitle";
 import { Label, Wrap } from "./ui";
 
-// The conference coins: a card each, in the conference's colour, linking to pump.fun once live.
+// The group coins: a card each, in the group's colour, linking to pump.fun once live.
 export default function ConferencesSection() {
   const { markets, holders, stats, mints } = useMarket();
   const images = Object.fromEntries((stats?.coins ?? []).map((c) => [c.mint, c.image]));
 
   return (
     <Wrap className="pt-16">
-      <SectionTitle kicker="Pick a conference" title="The Conferences" />
+      <SectionTitle kicker="Pick a side" title="USA vs China" />
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {GROUP_COINS.map((c) => {
           const p = CONFERENCES[c.conference];

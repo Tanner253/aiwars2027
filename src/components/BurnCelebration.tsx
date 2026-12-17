@@ -7,9 +7,9 @@ import { seeded } from "@/lib/market";
 import { useMarket, type BurnLanded } from "@/lib/market-context";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
-const COLORS = ["#1d66db", "#6aa8ff", "#f3f5f7", "#c4c8cd", "#ff6b1a", "#0d47a8"];
+const COLORS = ["#6d35ff", "#35e8d5", "#f2f0fa", "#8e86a8", "#ff3d71", "#4a1fc2"];
 const PIECES = (() => {
-  const r = seeded("swish");
+  const r = seeded("burn");
   return Array.from({ length: 46 }, (_, i) => {
     const angle = -Math.PI / 2 + (r() - 0.5) * Math.PI * 1.6;
     const dist = 140 + r() * 260;
@@ -27,7 +27,7 @@ const PIECES = (() => {
 
 const SHOW_MS = 4200;
 
-// Swish! When a burn lands while the page is open (the burned total went up between two
+// Burned! When a burn lands while the page is open (the burned total went up between two
 // refreshes), the scoreboard banner drops in with confetti. Reduced motion: a still banner only.
 export default function BurnCelebration() {
   const { lastBurn } = useMarket();
@@ -78,9 +78,9 @@ export default function BurnCelebration() {
         className="relative overflow-hidden rounded-xl border-2 border-edge bg-royal px-6 py-4 text-center shadow-hard-lg sm:px-10"
         style={reduced ? undefined : { animation: leaving ? "banner-out 0.35s ease-in both" : "banner-in 0.6s cubic-bezier(.2,.9,.3,1.2) both" }}
       >
-                <div className="font-display text-[clamp(44px,8vw,84px)] font-black leading-none tracking-[-0.01em]">Swish!</div>
+        <div className="font-display text-[clamp(44px,8vw,84px)] leading-none tracking-[-0.02em]">Burned!</div>
         <div className="mt-1 font-narrow text-base font-bold uppercase tracking-[0.06em] sm:text-lg">
-          Burn landed · <span className="rounded-md bg-royal px-1.5 text-snow">{fmtCompact(shown.amount)}</span> ${SITE.ticker} gone for good
+          Burn landed · <span className="rounded-md bg-night px-1.5 text-sky">{fmtCompact(shown.amount)}</span> ${SITE.ticker} gone for good
         </div>
       </div>
     </div>

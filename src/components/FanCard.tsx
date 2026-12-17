@@ -93,7 +93,7 @@ export default function FanCard() {
         variant="hoop"
         kicker="Earlier and steadier ranks higher"
         title="2027 Fan Card"
-        subtitle="Every wallet holding the tournament gets a spot on the roster. Your tier can fall until the final buzzer."
+        subtitle="Every wallet holding the race gets a spot on the roster. Your tier can fall until the 2027 crown."
       >
         <div className="mt-6 flex flex-wrap gap-2">
           {[
@@ -113,7 +113,7 @@ export default function FanCard() {
           <div className="rounded-xl border-2 border-dashed border-edge bg-plate px-6 py-10 text-center">
             <div className="font-display font-black text-[clamp(30px,4vw,48px)] leading-none tracking-[-0.01em]">The roster opens when ${SITE.ticker} launches</div>
             <p className="mx-auto mt-3 max-w-xl text-snow/70">
-              Hold ${SITE.ticker} or any team coin to make the roster. Ranks update with every fee cycle and freeze at the final buzzer.
+              Hold ${SITE.ticker} or any lab coin to make the roster. Ranks update with every fee cycle and freeze at the 2027 crown.
             </p>
           </div>
         ) : (

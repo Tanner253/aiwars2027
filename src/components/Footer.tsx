@@ -39,10 +39,10 @@ export default function Footer() {
         </div>
         <p className="max-w-4xl">
           {SITE.name} (${SITE.ticker}) is an independent memecoin project. It is not affiliated with, endorsed by, or
-          associated with the NCAA, any conference, any school or team, any player, or Polymarket. Team, conference and
-          event names are used only to identify what the coins are about. Memecoins are highly speculative and can go to zero; nothing here is financial
+          associated with any AI lab or company named here, any AI model, the Text Arena leaderboard, or Polymarket. Lab,
+          model and event names are used only to identify what the coins are about. Memecoins are highly speculative and can go to zero; nothing here is financial
           advice. Odds are live prices from{" "}
-          <a href={SITE.polymarketEvent} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-sky">
+          <a href="https://polymarket.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-sky">
             Polymarket
           </a>
           , not predictions by this site.
@@ -54,9 +54,9 @@ export default function Footer() {
       </Wrap>
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none whitespace-nowrap text-center font-display text-[clamp(80px,19vw,280px)] font-black leading-[0.78] tracking-[-0.01em] text-transparent [-webkit-text-stroke:2px_rgb(106_168_255/0.16)]"
+        className="pointer-events-none select-none whitespace-nowrap text-center font-display text-[clamp(80px,19vw,280px)] font-black leading-[0.78] tracking-[-0.01em] text-transparent [-webkit-text-stroke:2px_rgb(109_53_255/0.22)]"
       >
-        MADNESS
+        AI WARS
       </div>
     </footer>
   );

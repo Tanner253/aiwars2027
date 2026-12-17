@@ -14,12 +14,13 @@ import { PicksCelebration, Stub } from "./TicketStub";
 const DRAFT_KEY = "aiw27-pickem-v1";
 type Slot = keyof B;
 const SLOTS: { key: Slot; label: string }[] = [
-  { key: "F1", label: "Finalist" },
-  { key: "F2", label: "Finalist" },
-  { key: "W", label: "National champion" },
+  { key: "F1", label: "Top two" },
+  { key: "F2", label: "Top two" },
+  { key: "W", label: "#1 at the crown" },
 ];
 
-// Pick'em: call both finalists and the champion, share it, get scored as it plays out.
+// Pick'em: call the top two labs at the 2027 crown and which one holds #1, share it, get scored
+// once the crown is decided.
 export default function Pickem() {
   const [ballot, setBallot] = useState<B>(EMPTY_BALLOT);
   const [shared, setShared] = useState<B | null>(null);
@@ -56,15 +57,15 @@ export default function Pickem() {
   const complete = !!(shown.F1 && shown.F2 && shown.W);
   const score = scoreBallot(shown);
   const champ = ballotTeam(shown.W);
-  const link = typeof window === "undefined" ? "" : `${window.location.origin}/road/?view=pickem&b=${encodeBallot(shown)}`;
-  const tweet = champ ? `My call: the ${champ.name} win it all. Make yours on ${SITE.name} $${SITE.ticker}` : `Making my Final Four picks on ${SITE.name} $${SITE.ticker}`;
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/race/?view=pickem&b=${encodeBallot(shown)}`;
+  const tweet = champ ? `My call: ${champ.name} holds the #1 AI model at the end of 2027. Make yours on ${SITE.name} $${SITE.ticker}` : `Making my AI race picks on ${SITE.name} $${SITE.ticker}`;
 
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-display font-black text-[clamp(34px,5vw,62px)] leading-none">Pick&apos;em</h2>
-          <p className="mt-2 max-w-xl text-snow/75">Call the two teams in the national championship game and who wins it. Share your picks and watch them score as the tournament plays out.</p>
+          <p className="mt-2 max-w-xl text-snow/75">Call the two labs on top of the leaderboard at the 2027 crown, and which one holds #1. Share your picks and see how they score on Dec 31, 2027.</p>
         </div>
         {shared && (
           <button type="button" onClick={makeOwn} className="rounded-md border-2 border-edge px-4 py-2 font-narrow font-bold uppercase tracking-[0.06em] hover:bg-plate-2 hover:text-snow">
@@ -133,7 +134,7 @@ export default function Pickem() {
         <div className="rounded-lg border-2 border-edge bg-plate px-4 py-3">
           <div className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-snow/60">Picks vs reality</div>
           <div className="font-display font-black text-2xl tracking-[-0.01em]">{score.decided ? `${score.right}/${score.decided} calls right so far` : "Nothing decided yet"}</div>
-          <p className="mt-1 text-sm text-snow/60">Calls are scored only once the tournament decides them: the finalists at the Final Four on Apr 3, the champion on Apr 5, 2027.</p>
+          <p className="mt-1 text-sm text-snow/60">Calls are scored only once the crown is decided: the Text Arena leaderboard at noon ET on Dec 31, 2027.</p>
         </div>
         {complete && (
           <div className="flex flex-wrap gap-2">
@@ -167,7 +168,7 @@ export default function Pickem() {
         <div className="mt-8 flex flex-col items-center justify-center gap-4 text-center sm:flex-row sm:text-left">
           <Stub size={180} className="shrink-0 -rotate-6 drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" />
           <p className="font-display font-black text-[clamp(28px,4vw,44px)] leading-tight tracking-[-0.01em]">
-            The <span className="text-sky">{champ.name}</span> win it all
+            <span className="text-sky">{champ.name}</span> takes the crown
           </p>
         </div>
       )}
@@ -227,7 +228,7 @@ function Picker({ slot, ballot, onClose, onPick }: { slot: Slot; ballot: B; onCl
             ✕
           </button>
         </div>
-        {slot === "W" && finalists.size < 2 && <p className="border-b border-edge px-4 py-2 text-sm text-sky">Pick both finalists first, then choose between them.</p>}
+        {slot === "W" && finalists.size < 2 && <p className="border-b border-edge px-4 py-2 text-sm text-sky">Pick both of the top two first, then choose between them.</p>}
         <ul className="overflow-y-auto p-2">
           {options.map((r) => (
             <li key={r.id}>

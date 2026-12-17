@@ -6,8 +6,8 @@ import { pumpUrl } from "@/config/site";
 import { changeColor, fmtCompact, fmtDir, fmtOdds, fmtOddsDelta, fmtUsd, fmtUsdShort } from "@/lib/format";
 import type { TeamRow } from "@/lib/market-context";
 
-// A team's coin card, cut out of the bracket sheet: a jersey panel in team colours (nickname small,
-// school big, the scoreboard code as a watermark, a sash in the second colour), then the numbers.
+// A lab's coin card: a panel in the lab's badge colours (home city small, the lab big, its code as a
+// watermark, a stripe in the second colour), then the numbers.
 // No logos. Live coins show price + 24h and link to pump.fun. Before launch the headline number is
 // the Polymarket title odds and the card links to that market (or to the board, with fallback="board").
 export default function TokenCard({
@@ -23,7 +23,7 @@ export default function TokenCard({
 }) {
   const m = r.market;
   const out = !isAlive(r);
-  const sub = r.status === "running" ? `${CONFERENCES[r.conference].short} · Alive` : statusLabel(r);
+  const sub = r.status === "running" ? `${CONFERENCES[r.conference].short} · In the race` : statusLabel(r);
 
   const body = (
     <>
@@ -57,7 +57,7 @@ export default function TokenCard({
           <div className="text-right">
             <span className="font-display text-[30px] font-black leading-none tracking-[-0.01em] tabular-nums">{fmtOdds(r.odds)}</span>
             <span className="block font-narrow text-[12px] font-bold uppercase tracking-[0.06em] text-snow/60">
-              title odds{r.oddsWeek !== null && <span className={`ml-1.5 ${changeColor(r.oddsWeek)}`}>{fmtOddsDelta(r.oddsWeek)} 7d</span>}
+              odds of #1{r.oddsWeek !== null && <span className={`ml-1.5 ${changeColor(r.oddsWeek)}`}>{fmtOddsDelta(r.oddsWeek)} 7d</span>}
             </span>
           </div>
         )}
@@ -90,9 +90,9 @@ export default function TokenCard({
     </a>
   );
   if (r.mint) return external(pumpUrl(r.mint), `${r.name}: buy $${r.ticker} on pump.fun`, "Buy on pump.fun");
-  if (fallback === "polymarket") return external(r.pmUrl, `${r.name}: title odds on Polymarket`, "Odds on Polymarket");
+  if (fallback === "polymarket") return external(r.pmUrl, `${r.name}: odds of #1 on Polymarket`, "Odds on Polymarket");
   return (
-    <Link id={id} href={`/teams/#${r.id}`} aria-label={`${r.name} on the teams board`} className={cls}>
+    <Link id={id} href={`/labs/#${r.id}`} aria-label={`${r.name} on the labs board`} className={cls}>
       {body}
     </Link>
   );

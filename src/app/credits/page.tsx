@@ -6,12 +6,13 @@ import { SITE } from "@/config/site";
 export const metadata: Metadata = { title: "Data & credits" };
 
 const ROWS: { what: string; who: string; href?: string }[] = [
-  { what: "Title odds and conference odds", who: "Polymarket, “2027 Men's College Basketball National Champion” market", href: SITE.polymarketEvent },
-  { what: "Coin prices, market caps and volume", who: "DexScreener public API, with Jupiter for coins quoted in $MADNESS", href: "https://dexscreener.com" },
+  { what: "#1 odds and USA vs China odds", who: "Polymarket, “Best AI Company” series (the open checkpoint market that closes next)", href: "https://polymarket.com/event/which-company-has-best-ai-model-end-of-2026" },
+  { what: "Checkpoint results", who: "The Text Arena leaderboard at arena.ai, as checked by Polymarket's markets", href: "https://arena.ai/leaderboard" },
+  { what: "Coin prices, market caps and volume", who: "DexScreener public API, with Jupiter for coins quoted in $AIWARS", href: "https://dexscreener.com" },
   { what: "Burned total", who: "Read straight from the Solana chain", href: "https://solscan.io" },
   { what: "Fee-engine totals and holder counts", who: "Published by the project's crank after every cycle" },
-  { what: "Fonts", who: "Archivo, Geist and Geist Mono, under the SIL Open Font License", href: "https://fonts.google.com" },
-  { what: "Team cards, badges, the bracket art and the Buzzer Beater game", who: "Drawn and written for this site; no team, school, conference or NCAA artwork is used" },
+  { what: "Fonts", who: "Chakra Petch, Saira Condensed, Geist and JetBrains Mono, under the SIL Open Font License", href: "https://fonts.google.com" },
+  { what: "Lab cards, badges, the leaderboard art and the Scale Up game", who: "Drawn and written for this site; no AI lab's logo, artwork or marks are used" },
 ];
 
 export default function CreditsPage() {
@@ -19,7 +20,7 @@ export default function CreditsPage() {
     <>
       <PageHero
         title="Data & credits"
-        subtitle={`Where every live number on ${SITE.name} comes from. Team names identify the teams the coins are about; this site is not affiliated with the NCAA, any conference, any school or team, or any player.`}
+        subtitle={`Where every live number on ${SITE.name} comes from. Lab names identify the companies the coins are about; this site is not affiliated with, or endorsed by, any AI lab, company, leaderboard or model.`}
       />
       <Wrap className="pt-12">
         <ul className="panel divide-y divide-edge overflow-hidden rounded-xl">

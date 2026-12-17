@@ -10,7 +10,7 @@ export type TokenMarket = {
   volume24h: number;
   marketCap: number;
   liquidityUsd: number;
-  // The coin it trades against on its deepest pair (a player coin's team coin), and the price in
+  // The coin it trades against on its deepest pair (a model coin's lab coin), and the price in
   // that coin, from DexScreener.
   quoteMint: string;
   priceNative: number;
@@ -71,7 +71,7 @@ const numOrNull = (v: unknown) => {
 };
 const isoOrNull = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : null);
 
-// Keyed by our own key (team id, group key or MAIN_KEY), not by mint.
+// Keyed by our own key (lab id, group key or MAIN_KEY), not by mint.
 // Throws when every request fails, so callers keep the last good data instead of blanking it.
 export async function fetchMarkets(entries: { key: string; mint: string }[]) {
   const byMint = new Map(entries.filter((e) => e.mint).map((e) => [e.mint, e.key]));
@@ -106,8 +106,8 @@ export async function fetchMarkets(entries: { key: string; mint: string }[]) {
       };
     }
   }
-  // DexScreener has no USD numbers for coins quoted in another token (teams paired with
-  // $MADNESS on the bonding curve); Jupiter prices those, so fill them from there.
+  // DexScreener has no USD numbers for coins quoted in another token (labs paired with
+  // $AIWARS on the bonding curve); Jupiter prices those, so fill them from there.
   const unpriced = mints.filter((m) => !(out[byMint.get(m)!]?.priceUsd > 0));
   for (let i = 0; i < unpriced.length; i += JUP_BATCH) {
     try {
@@ -188,26 +188,59 @@ export async function fetchStats(url: string): Promise<EngineStats | null> {
   return normalizeStats(await res.json());
 }
 
-const GAMMA_API = "https://gamma-api.polymarket.com/markets/keyset";
+const GAMMA_EVENTS = "https://gamma-api.polymarket.com/events";
+// Unlisted placeholder outcomes ("Company A") and the catch-all.
+const PLACEHOLDER = /^(company [a-z]|other)$/i;
 
-// Win odds per Polymarket market id.
-export async function fetchOdds(ids: string[]) {
-  const out: Record<string, Odds> = {};
-  if (!ids.length) return out;
-  const res = await fetch(`${GAMMA_API}?limit=100&${ids.map((id) => `id=${id}`).join("&")}`);
+// Outcome names compare without case or punctuation ("Z.ai" = "zai").
+export const oddsName = (s: string) => s.replace(/[^a-z0-9]/gi, "").toLowerCase();
+
+// The checkpoint market the odds come from.
+export type OddsEvent = { slug: string; title: string; endDate: string };
+
+// The day a checkpoint market is checked (YYYY-MM-DD): its end date is just after midnight ET the
+// day after, so step back a few hours.
+export const oddsCheckDate = (e: OddsEvent) => new Date(Date.parse(e.endDate) - 6 * 3_600_000).toISOString().slice(0, 10);
+
+type GammaMarket = {
+  slug?: string;
+  closed?: boolean;
+  groupItemTitle?: string;
+  outcomePrices?: string;
+  oneDayPriceChange?: number;
+  oneWeekPriceChange?: number;
+};
+
+// Win odds per lab (keyed by oddsName), from the open market in Polymarket's "Best AI Company"
+// series that closes next: the year-end 2026 market first, then each mid-month and month-end
+// checkpoint in turn. No ids to update as the year goes on.
+export async function fetchRaceOdds(series: string, now = Date.now()): Promise<{ event: OddsEvent | null; odds: Record<string, Odds> }> {
+  const res = await fetch(`${GAMMA_EVENTS}?series_id=${series}&closed=false&limit=50`);
   if (!res.ok) throw new Error(`polymarket ${res.status}`);
-  const body: {
-    markets?: { id: string; slug?: string; outcomePrices?: string; oneDayPriceChange?: number; oneWeekPriceChange?: number }[];
-  } = await res.json();
-  for (const m of body.markets ?? []) {
+  const events: { slug: string; title: string; endDate: string; closed?: boolean; markets?: GammaMarket[] }[] = await res.json();
+  const real = (m: GammaMarket) => !m.closed && !!m.groupItemTitle && !PLACEHOLDER.test(m.groupItemTitle.trim());
+  const next = events
+    .filter((e) => !e.closed && Date.parse(e.endDate) > now && (e.markets ?? []).some(real))
+    .sort((a, b) => Date.parse(a.endDate) - Date.parse(b.endDate))[0];
+  const odds: Record<string, Odds> = {};
+  if (!next) return { event: null, odds };
+  for (const m of (next.markets ?? []).filter(real)) {
     let yes = NaN;
     try {
       yes = Number(JSON.parse(m.outcomePrices ?? "[]")[0]);
     } catch {}
     if (Number.isFinite(yes))
-      out[m.id] = { p: yes, day: numOrNull(m.oneDayPriceChange), week: numOrNull(m.oneWeekPriceChange), slug: m.slug ?? null };
+      odds[oddsName(m.groupItemTitle!)] = { p: yes, day: numOrNull(m.oneDayPriceChange), week: numOrNull(m.oneWeekPriceChange), slug: m.slug ?? null };
   }
-  return out;
+  return { event: { slug: next.slug, title: next.title, endDate: next.endDate }, odds };
+}
+
+// A lab's odds under any of its Polymarket names (summed, for a lab listed under two names).
+export function labOdds(names: string[], odds: Record<string, Odds>): Odds | undefined {
+  const hits = names.map((n) => odds[oddsName(n)]).filter((o): o is Odds => !!o);
+  if (!hits.length) return undefined;
+  const sum = (f: (o: Odds) => number | null) => (hits.some((o) => f(o) === null) ? null : hits.reduce((a, o) => a + (f(o) ?? 0), 0));
+  return { p: hits.reduce((a, o) => a + o.p, 0), day: sum((o) => o.day), week: sum((o) => o.week), slug: hits[0].slug };
 }
 
 // Stable fake numbers so the layout can be previewed before any coin is live.

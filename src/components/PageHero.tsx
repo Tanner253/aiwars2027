@@ -1,7 +1,7 @@
 import { BracketMark } from "./SectionTitle";
 import { Wrap } from "./ui";
 
-// Top of every inner page: a big italic title, a slanted colour slab and a blue bracket in the corner.
+// Top of every inner page: a big title, a violet slab on the right with a faint grid, and ranked bars in the corner.
 const ACCENTS = {
   hoop: "var(--color-royal)",
   volt: "var(--color-royal-2)",
@@ -29,10 +29,12 @@ export default function PageHero({
   return (
     <section className="relative overflow-hidden border-b border-edge">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute -right-24 -top-10 h-[120%] w-[30%] min-w-[220px] -skew-x-[18deg] opacity-80" style={{ background: accent }} />
-        <div className="absolute -right-24 -top-10 mr-[calc(30%+18px)] h-[120%] w-5 -skew-x-[18deg] bg-steel/50 max-[640px]:hidden" />
-        <svg viewBox="0 0 240 200" className={`absolute right-[8%] bottom-6 w-[280px] text-sky/60 ${aside ? "hidden" : "hidden md:block"}`} fill="none" stroke="currentColor" strokeWidth="5" strokeLinejoin="round">
-          <path d="M0 20H70V70H0M70 45H120M0 130H70V180H0M70 155H120M120 45V155M120 100H200" />
+        <div className="absolute inset-y-0 right-0 w-[26%] min-w-[160px] opacity-70" style={{ background: `linear-gradient(90deg, transparent, ${accent})` }} />
+        <div className="absolute inset-y-0 right-[26%] w-1 bg-sky/50 max-[640px]:hidden" />
+        <svg viewBox="0 0 240 200" className={`absolute right-[8%] bottom-6 w-[260px] text-sky/50 ${aside ? "hidden" : "hidden md:block"}`} fill="currentColor" aria-hidden="true">
+          {[220, 170, 130, 90].map((w, i) => (
+            <rect key={i} x={240 - w} y={10 + i * 48} width={w} height="34" rx="4" opacity={1 - i * 0.2} />
+          ))}
         </svg>
       </div>
       <Wrap className="relative grid gap-8 py-12 sm:py-16 lg:grid-cols-[1fr_auto] lg:items-end">

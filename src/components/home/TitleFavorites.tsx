@@ -11,17 +11,17 @@ import TeamBadge from "../TeamBadge";
 import { Wrap } from "../ui";
 
 const COLS = {
-  name: { label: "Team", key: (r: TeamRow) => r.name, text: true },
+  name: { label: "Lab", key: (r: TeamRow) => r.name, text: true },
   odds: { label: "Odds", key: (r: TeamRow) => r.odds ?? -1, text: false },
   mcap: { label: "Mkt cap", key: (r: TeamRow) => r.market?.marketCap ?? -1, text: false },
   change: { label: "24h", key: (r: TeamRow) => r.market?.change24h ?? -Infinity, text: false },
 } as const;
 type Col = keyof typeof COLS;
 
-// The power rankings: the top 8 title favorites, sortable.
+// The power rankings: the top 8 labs by odds of holding #1, sortable.
 export default function TitleFavorites() {
   const rows = useTeamRows();
-  const { oddsLoaded } = useMarket();
+  const { oddsLoaded, oddsUrl } = useMarket();
   const [sort, setSort] = useState<{ col: Col; desc: boolean }>({ col: "odds", desc: true });
 
   const top8 = [...rows].sort((a, b) => (b.odds ?? -1) - (a.odds ?? -1)).slice(0, 8);
@@ -55,9 +55,9 @@ export default function TitleFavorites() {
       <Wrap>
         <SectionTitle
           kicker="Live from Polymarket"
-          title="Title favorites"
+          title="The favorites"
           aside={
-            <a href={SITE.polymarketEvent} target="_blank" rel="noopener noreferrer" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
+            <a href={oddsUrl} target="_blank" rel="noopener noreferrer" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
               Polymarket ↗
             </a>
           }
@@ -81,7 +81,7 @@ export default function TitleFavorites() {
             : sorted.map((r, i) => (
                 <Link
                   key={r.id}
-                  href={`/teams/#${r.id}`}
+                  href={`/labs/#${r.id}`}
                   className={`${grid} border-b-2 border-edge px-4 py-2.5 transition last:border-0 hover:bg-royal`}
                 >
                   <span className={`flex h-7 w-7 items-center justify-center rounded-md font-mono text-sm font-bold ${i < 3 ? "bg-royal text-snow" : "bg-night-2"}`}>{i + 1}</span>
@@ -106,8 +106,8 @@ export default function TitleFavorites() {
               ))}
         </div>
         <div className="mt-5 text-center">
-          <Link href="/teams/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
-            All {rows.length} teams →
+          <Link href="/labs/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
+            All {rows.length} labs →
           </Link>
         </div>
       </Wrap>

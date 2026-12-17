@@ -1,11 +1,11 @@
-// Small shared building blocks for the selection-night look. Use these instead of one-off styles.
+// Small shared building blocks for the leaderboard look. Use these instead of one-off styles.
 
 // Page-width container used by every section.
 export function Wrap({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>;
 }
 
-// Corner tab: a small notch in a card's top corner, like a bracket slot's seed tab. Parent must be `relative`.
+// Corner tab: a small notch in a card's top corner. Parent must be `relative`.
 export function Pylon({ color = "var(--color-royal)" }: { color?: string }) {
   return (
     <span
@@ -26,8 +26,8 @@ export function Label({ children, className = "" }: { children: React.ReactNode;
   return <div className={`font-narrow text-[12px] font-bold uppercase tracking-[0.08em] ${className}`}>{children}</div>;
 }
 
-// Stat card. tone picks the fill: card (black plate), ink (deeper black, blue numbers), hoop (royal),
-// volt (white plate, black text), cobalt (deep royal).
+// Stat card. tone picks the fill: card (black plate), ink (deeper black, cyan numbers), hoop (violet),
+// volt (white plate, black text), cobalt (deep violet).
 const TONES = {
   card: { box: "bg-plate text-snow", value: "", label: "text-fog" },
   ink: { box: "bg-night-2 text-snow", value: "text-sky", label: "text-fog" },
@@ -93,7 +93,7 @@ export function Segmented<T extends string>({
   );
 }
 
-// A slot chip in the bracket style: a small boxed label, e.g. kickers and info chips.
+// A small boxed label, e.g. kickers and info chips.
 export function Chip({ children, tone = "card", className = "" }: { children: React.ReactNode; tone?: "card" | "ink" | "volt" | "hoop"; className?: string }) {
   const t = { card: "border-edge bg-plate text-snow", ink: "border-royal bg-royal text-snow", volt: "border-snow bg-snow text-night", hoop: "border-royal bg-royal text-snow" }[tone];
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { CONFERENCES, CONFERENCE_ORDER, TEAMS, isAlive } from "@/config/candidates";
-import { nextDatedEvent } from "@/config/race";
+import { checkTime, nextDatedEvent } from "@/config/race";
 import { SITE } from "@/config/site";
 import { fmtOdds } from "@/lib/format";
 import { useConferenceOdds, useMarket, useTeamRows, type TeamRow } from "@/lib/market-context";
@@ -9,7 +9,7 @@ import { splitDuration, useNow } from "@/lib/useNow";
 import { nextCycleTarget } from "../Countdown";
 import { LiveDot } from "../ui";
 
-// The highlighter strip: a LIVE tag, rolling updates from around the bracket, and an Eastern Time clock.
+// The feed strip: a LIVE tag, rolling updates from around the leaderboard, and an Eastern Time clock.
 export default function Ticker() {
   const rows = useTeamRows();
   const conf = useConferenceOdds();
@@ -20,7 +20,7 @@ export default function Ticker() {
   if (conf)
     headlines.push(
       <>
-        Title odds by conference
+        #1 odds, USA vs China
         {[...CONFERENCE_ORDER]
           .sort((a, b) => conf[b] - conf[a])
           .map((c) => (
@@ -31,15 +31,15 @@ export default function Ticker() {
           ))}
       </>,
     );
-  headlines.push(<>{TEAMS.filter(isAlive).length} coin teams alive · survive and advance</>);
+  headlines.push(<>{TEAMS.filter(isAlive).length} labs in the race · one #1 model</>);
   if (now !== null) {
     const e = nextDatedEvent(now);
-    if (e?.date) headlines.push(<>{splitDuration(Date.parse(`${e.date}T00:00:00-04:00`) - now).days} days to {e.title}</>);
+    if (e?.date) headlines.push(<>{splitDuration(checkTime(e.date) - now).days} days to the {e.title.replace(/^The /, "")}</>);
     const burn = nextCycleTarget(stats?.nextCycleAt, stats?.cycleIntervalMs ?? 300_000, now);
     headlines.push(burn === null ? <>${SITE.ticker} burns start at launch</> : <>Next ${SITE.ticker} burn in {Math.ceil((burn - now) / 60000)} min</>);
   }
 
-  // A headline after every few teams.
+  // A headline after every few labs.
   const sorted = [...rows].sort((a, b) => (b.odds ?? -1) - (a.odds ?? -1));
   const items: React.ReactNode[] = [];
   sorted.forEach((r, i) => {
@@ -57,7 +57,7 @@ export default function Ticker() {
         Live
       </div>
       <div className="relative z-10 hidden shrink-0 items-center border-r border-edge bg-plate-2 px-4 font-narrow text-[15px] font-bold uppercase tracking-[0.1em] text-sky md:flex">
-        Around the bracket
+        The leaderboard
       </div>
       <div className="group relative min-w-0 flex-1 overflow-hidden" aria-hidden="true">
         <div className="marquee flex h-full w-max items-center group-hover:[animation-play-state:paused]">
@@ -68,7 +68,7 @@ export default function Ticker() {
       <div className="relative z-10 hidden shrink-0 items-center gap-1 border-l border-edge bg-plate px-4 font-mono text-[13px] tabular-nums sm:flex">
         {clock} <span className="font-bold text-sky">ET</span>
       </div>
-      <span className="sr-only">Live updates from the 2026–27 season and Polymarket title odds.</span>
+      <span className="sr-only">Live updates from the AI race and Polymarket odds on the #1 model.</span>
     </div>
   );
 }

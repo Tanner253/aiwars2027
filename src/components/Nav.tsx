@@ -6,20 +6,20 @@ import { SITE } from "@/config/site";
 import Badge from "./Badge";
 import BuyButton from "./BuyButton";
 import { useGame } from "./game/GameProvider";
-import { IconBallot, IconBasketball, IconCoin, IconFlag, IconHome, IconJersey, IconUsers, SOCIAL_ICONS } from "./icons";
+import { IconBallot, IconChip, IconCoin, IconFlag, IconHome, IconStack, IconUsers, SOCIAL_ICONS } from "./icons";
 
 export const LINKS = [
   { href: "/", label: "Home", short: "Home", Icon: IconHome },
-  { href: "/madness/", label: `$${SITE.ticker}`, short: `$${SITE.ticker}`, Icon: IconCoin },
-  { href: "/teams/", label: "Teams", short: "Teams", Icon: IconUsers },
-  { href: "/players/", label: "Players", short: "Players", Icon: IconJersey },
-  { href: "/road/", label: "The Road", short: "Road", Icon: IconFlag },
+  { href: "/aiwars/", label: `$${SITE.ticker}`, short: `$${SITE.ticker}`, Icon: IconCoin },
+  { href: "/labs/", label: "Labs", short: "Labs", Icon: IconUsers },
+  { href: "/models/", label: "Models", short: "Models", Icon: IconChip },
+  { href: "/race/", label: "The Race", short: "Race", Icon: IconFlag },
   { href: "/fans/", label: "Fan Card", short: "Fans", Icon: IconBallot },
 ];
 
 const norm = (p: string) => p.replace(/\/+$/, "") || "/";
 
-// Opens the Buzzer Beater game. It floats over the page and stays open across navigation.
+// Opens the Scale Up game. It floats over the page and stays open across navigation.
 function PlayButton({ compact = false }: { compact?: boolean }) {
   const { view, toggle } = useGame();
   const open = view === "open";
@@ -28,14 +28,14 @@ function PlayButton({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={toggle}
       aria-pressed={open}
-      aria-label={compact ? "Play Buzzer Beater" : undefined}
-      className={`flex -skew-x-12 items-center border px-3 py-1.5 transition ${
+      aria-label={compact ? "Play Scale Up" : undefined}
+      className={`flex rounded-md items-center border px-3 py-1.5 transition ${
         open ? "border-royal bg-royal text-snow" : "border-line/50 bg-plate text-snow hover:border-sky"
       }`}
     >
-      <span className="flex skew-x-12 items-center gap-2 whitespace-nowrap font-narrow text-[15px] font-bold uppercase tracking-[0.08em]">
-        <IconBasketball className="text-[18px] text-ball" />
-        {!compact && <span>Buzzer Beater</span>}
+      <span className="flex items-center gap-2 whitespace-nowrap font-narrow text-[15px] font-bold uppercase tracking-[0.08em]">
+        <IconStack className="text-[18px] text-sky" />
+        {!compact && <span>Scale Up</span>}
       </span>
     </button>
   );
@@ -51,9 +51,9 @@ export default function Nav() {
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <Badge size={42} />
             <span className="flex items-center gap-2 leading-none">
-              <span className="font-display text-[22px] font-black tracking-[-0.005em] sm:text-[25px]">March Madness</span>
-              <span className="-skew-x-12 bg-royal px-1.5 py-0.5 font-display text-[15px] font-black sm:text-[17px]">
-                <span className="inline-block skew-x-12">2027</span>
+              <span className="font-display text-[22px] tracking-[-0.01em] sm:text-[25px]">AI Wars</span>
+              <span className="rounded bg-royal px-1.5 py-0.5 font-display text-[15px] font-black sm:text-[17px]">
+                <span className="inline-block">2027</span>
               </span>
             </span>
           </Link>
@@ -65,11 +65,11 @@ export default function Nav() {
                   key={l.href}
                   href={l.href}
                   aria-current={active ? "page" : undefined}
-                  className={`-skew-x-12 whitespace-nowrap px-3 py-1.5 transition ${
+                  className={`rounded-md whitespace-nowrap px-3 py-1.5 transition ${
                     active ? "bg-royal text-snow" : "text-fog hover:bg-plate-2 hover:text-snow"
                   }`}
                 >
-                  <span className="inline-block skew-x-12 font-narrow text-[15px] font-bold uppercase tracking-[0.1em]">{l.label}</span>
+                  <span className="inline-block font-narrow text-[15px] font-bold uppercase tracking-[0.1em]">{l.label}</span>
                 </Link>
               );
             })}

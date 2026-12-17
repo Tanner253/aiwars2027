@@ -18,8 +18,8 @@ function pickMovers(rows: TeamRow[]): { kicker: string; title: string; picks: Pi
       kicker: "Last 24 hours",
       title: "Top gainer & top loser",
       picks: [
-        { r: s[0], label: "▲ Top gainer", tone: "bg-up text-snow" },
-        { r: s.at(-1)!, label: "▼ Top loser", tone: "bg-down text-snow" },
+        { r: s[0], label: "▲ Top gainer", tone: "bg-up text-night" },
+        { r: s.at(-1)!, label: "▼ Top loser", tone: "bg-down text-night" },
       ],
     };
   }
@@ -31,8 +31,8 @@ function pickMovers(rows: TeamRow[]): { kicker: string; title: string; picks: Pi
         kicker: "Polymarket · last 7 days",
         title: "Biggest odds movers",
         picks: [
-          { r: s[0], label: "▲ Odds riser", tone: "bg-up text-snow" },
-          { r: s.at(-1)!, label: "▼ Odds faller", tone: "bg-down text-snow" },
+          { r: s[0], label: "▲ Odds riser", tone: "bg-up text-night" },
+          { r: s.at(-1)!, label: "▼ Odds faller", tone: "bg-down text-night" },
         ],
       };
   }
@@ -41,7 +41,7 @@ function pickMovers(rows: TeamRow[]): { kicker: string; title: string; picks: Pi
     kicker: "Polymarket",
     title: "The favorites",
     picks: [
-      { r: top[0], label: "◆ Title favorite", tone: "bg-royal text-snow" },
+      { r: top[0], label: "◆ #1 favorite", tone: "bg-royal text-snow" },
       { r: top[1], label: "Next in line", tone: "bg-night-2 text-snow" },
     ],
   };
@@ -56,7 +56,7 @@ export default function Movers() {
           kicker={kicker}
           title={title}
           aside={
-            <Link href="/teams/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
+            <Link href="/labs/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
               See all →
             </Link>
           }

@@ -12,11 +12,13 @@ import {
   demoMarkets,
   demoStats,
   fetchMarkets,
-  fetchOdds,
+  fetchRaceOdds,
   fetchStats,
+  labOdds,
   type EngineStats,
   type Holders,
   type Odds,
+  type OddsEvent,
   type TokenMarket,
 } from "./market";
 
@@ -25,8 +27,12 @@ export type BurnLanded = { amount: number; total: number; at: number };
 
 type MarketState = {
   markets: Record<string, TokenMarket>;
+  // Keyed by Polymarket outcome name (see oddsName); read a lab's with labOdds(lab.pm, odds).
   odds: Record<string, Odds>;
-  // Keyed like markets (team id, group key or MAIN_KEY), resolved from stats.holders by mint.
+  // The checkpoint market the odds are from, and its page on polymarket.com.
+  oddsEvent: OddsEvent | null;
+  oddsUrl: string;
+  // Keyed like markets (lab id, group key or MAIN_KEY), resolved from stats.holders by mint.
   holders: Record<string, Holders>;
   stats: EngineStats | null;
   // Contract addresses: the config's, plus every coin the crank has found.
@@ -43,6 +49,8 @@ type MarketState = {
 const EMPTY: MarketState = {
   markets: {},
   odds: {},
+  oddsEvent: null,
+  oddsUrl: SITE.polymarketEvent,
   holders: {},
   stats: null,
   mints: CONFIG_MINTS,
@@ -64,7 +72,6 @@ const entriesFor = (m: Mints) => [
   ...GROUP_COINS.map((g) => ({ key: groupKey(g.id), mint: m.groups[g.id] ?? "" })),
   ...m.others.map((c) => ({ key: playerKey(c.mint), mint: c.mint })),
 ];
-const ODDS_IDS = [...TEAMS.flatMap((c) => (c.polymarketId ? [c.polymarketId] : [])), ...OTHER_TEAMS.map((t) => t.polymarketId)];
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<MarketState>(EMPTY);
@@ -110,8 +117,13 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       }));
     };
     const loadOdds = async () => {
-      const odds = await fetchOdds(ODDS_IDS).catch(() => null);
-      if (alive) setState((s) => ({ ...s, odds: odds ?? s.odds, oddsLoaded: true }));
+      const r = await fetchRaceOdds(SITE.polymarketSeries).catch(() => null);
+      if (alive)
+        setState((s) =>
+          r?.event
+            ? { ...s, odds: r.odds, oddsEvent: r.event, oddsUrl: `https://polymarket.com/event/${r.event.slug}`, oddsLoaded: true }
+            : { ...s, oddsLoaded: true },
+        );
     };
     const tick = (fn: () => void) => () => {
       if (!document.hidden) fn();
@@ -142,21 +154,22 @@ export const useMarket = () => useContext(Ctx);
 
 export type TeamRow = Team & {
   market: TokenMarket | null;
-  // Title probability 0–1 and its day/week change in probability points (0–1 scale).
+  // Chance of holding #1 at the next checkpoint, 0–1, and its day/week change in probability
+  // points (0–1 scale).
   odds: number | null;
   oddsDay: number | null;
   oddsWeek: number | null;
   holders: Holders | null;
-  // This team's market on polymarket.com (or the event page until the slug loads).
+  // This lab's market on polymarket.com (or the event page until the slug loads).
   pmUrl: string;
 };
 
 export function useTeamRows(): TeamRow[] {
-  const { markets, odds, holders, mints } = useMarket();
+  const { markets, odds, oddsUrl, holders, mints } = useMarket();
   return useMemo(
     () =>
       TEAMS.map((c) => {
-        const o = c.polymarketId ? odds[c.polymarketId] : undefined;
+        const o = labOdds(c.pm, odds);
         return {
           ...c,
           mint: mints.byId[c.id] ?? "",
@@ -166,45 +179,44 @@ export function useTeamRows(): TeamRow[] {
           oddsDay: o?.day ?? null,
           oddsWeek: o?.week ?? null,
           holders: holders[c.id] ?? null,
-          pmUrl: o?.slug ? `${SITE.polymarketEvent}/${o.slug}` : SITE.polymarketEvent,
+          pmUrl: o?.slug ? `${oddsUrl}/${o.slug}` : oddsUrl,
         };
       }),
-    [markets, odds, holders, mints],
+    [markets, odds, oddsUrl, holders, mints],
   );
 }
 
-// Each conference's chance that the champion comes from it: the sum of its teams' title odds on
-// Polymarket, normalised so the five plus the rest of the field add up to 100%. null until loaded.
+// Each group's chance that the #1 lab at the next checkpoint comes from it: the summed odds of its
+// labs (with or without a coin), normalised so USA, China and the rest add up to 100%. null until
+// loaded.
 export type ConferenceOdds = Record<Conference | "OTHER", number> | null;
 
 export function useConferenceOdds(): ConferenceOdds {
   const { odds } = useMarket();
   return useMemo(() => {
-    const sum: Record<Conference | "OTHER", number> = { BIG12: 0, SEC: 0, BIGTEN: 0, ACC: 0, BIGEAST: 0, OTHER: 0 };
-    let seen = 0;
+    const sum: Record<Conference | "OTHER", number> = { USA: 0, CHINA: 0, OTHER: 0 };
+    const total = Object.values(odds).reduce((a, o) => a + o.p, 0);
+    if (!total) return null;
     for (const t of [...TEAMS, ...OTHER_TEAMS]) {
-      const o = t.polymarketId ? odds[t.polymarketId] : undefined;
-      if (!o) continue;
-      sum[t.conference] += o.p;
-      seen++;
+      if (t.conference === "OTHER") continue;
+      sum[t.conference] += labOdds(t.pm, odds)?.p ?? 0;
     }
-    const total = Object.values(sum).reduce((a, b) => a + b, 0);
-    if (!seen || !total) return null;
-    return Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, v / total])) as Record<Conference | "OTHER", number>;
+    sum.OTHER = Math.max(0, total - sum.USA - sum.CHINA);
+    return { USA: sum.USA / total, CHINA: sum.CHINA / total, OTHER: sum.OTHER / total };
   }, [odds]);
 }
 
 export type PlayerRow = {
   mint: string;
-  // As launched on pump.fun, e.g. "Patrick Mahomes": first word, then the rest.
+  // As launched on pump.fun, e.g. "Frontier Model": first word, then the rest.
   name: string;
   first: string;
   last: string;
   ticker: string;
-  // The team coin it trades against.
+  // The lab coin it trades against.
   team: TeamRow;
   market: TokenMarket | null;
-  // False when the price was worked out from the team coin's (no 24h change or volume then).
+  // False when the price was worked out from the lab coin's (no 24h change or volume then).
   fullMarket: boolean;
   holders: Holders | null;
 };
@@ -212,8 +224,8 @@ export type PlayerRow = {
 // pump.fun coins all start with 1,000,000,000 tokens.
 const SUPPLY = 1_000_000_000;
 
-// Player coins: every other coin the creator wallet launched whose pair trades against a team
-// coin (read from DexScreener, so a new player shows up on its own once it has a pair). Ranked by
+// Model coins: every other coin the creator wallet launched whose pair trades against a lab coin
+// (read from DexScreener, so a new model coin shows up on its own once it has a pair). Ranked by
 // market cap.
 export function usePlayerRows(): PlayerRow[] {
   const { markets, holders, mints } = useMarket();
@@ -225,8 +237,8 @@ export function usePlayerRows(): PlayerRow[] {
       const market = markets[playerKey(c.mint)] ?? null;
       const team = market ? byMint.get(market.quoteMint) : undefined;
       if (!market || !team) continue;
-      // No USD price yet (a fresh pair trading against its team coin): its price in the team coin
-      // times the team coin's USD price.
+      // No USD price yet (a fresh pair trading against its lab coin): its price in the lab coin
+      // times the lab coin's USD price.
       const teamUsd = team.market?.priceUsd ?? 0;
       const derived = !(market.priceUsd > 0) && market.priceNative > 0 && teamUsd > 0;
       const priceUsd = derived ? market.priceNative * teamUsd : market.priceUsd;

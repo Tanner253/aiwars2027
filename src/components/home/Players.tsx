@@ -7,7 +7,7 @@ import PlayerCard from "../PlayerCard";
 import SectionTitle from "../SectionTitle";
 import { Wrap } from "../ui";
 
-// The top player coins by market cap. Hidden until the first one is live.
+// The top model coins by market cap. Hidden until the first one is live.
 export default function Players() {
   const rows = usePlayerRows();
   if (!rows.length) return null;
@@ -15,11 +15,11 @@ export default function Players() {
     <section className="border-b-2 border-edge py-14 sm:py-20">
       <Wrap>
         <SectionTitle
-          kicker={`Paired to their teams · feeding $${SITE.ticker}`}
-          title="The Players"
+          kicker={`Paired to their labs · feeding $${SITE.ticker}`}
+          title="The Models"
           aside={
-            <Link href="/players/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
-              All {rows.length} players →
+            <Link href="/models/" className="font-narrow text-lg font-bold uppercase tracking-[0.04em] underline decoration-2 underline-offset-4 hover:text-sky">
+              All {rows.length} model coins →
             </Link>
           }
         />

@@ -32,7 +32,7 @@ export const IconUsers = (p: P) => (
     <path d="M4 9h16" />
   </svg>
 );
-// The road to the Final Four: a bracket.
+// The race: a flag.
 export const IconFlag = (p: P) => (
   <svg {...base} {...p}>
     <path d="M3 5h5v5H3zM3 14h5v5H3z" />
@@ -48,17 +48,17 @@ export const IconBallot = (p: P) => (
   </svg>
 );
 // Players: a jersey.
-export const IconJersey = (p: P) => (
+export const IconChip = (p: P) => (
   <svg {...base} {...p}>
-    <path d="M9 3h6l5 3-2 5-2-1v11H8V10l-2 1-2-5z" />
-    <path d="M10 3a2 2 0 0 0 4 0" />
+    <rect x="6" y="6" width="12" height="12" rx="2" />
+    <path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
   </svg>
 );
-export const IconBasketball = (p: P) => (
+export const IconStack = (p: P) => (
   <svg {...base} {...p}>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 3.5v17M3.5 12h17" />
-    <path d="M6.2 5.8c2 1.7 3 3.8 3 6.2s-1 4.5-3 6.2M17.8 5.8c-2 1.7-3 3.8-3 6.2s1 4.5 3 6.2" />
+    <rect x="4" y="15" width="16" height="5" rx="1" />
+    <rect x="6" y="9.5" width="13" height="5" rx="1" />
+    <rect x="5" y="4" width="11" height="5" rx="1" />
   </svg>
 );
 export const IconMinus = (p: P) => (

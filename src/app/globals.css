@@ -1,49 +1,43 @@
 @import "tailwindcss";
 
 /*
-  Design language: selection night. Black plates with a light grey rim, royal-blue bracket lines,
-  white heavy italic capitals, and rows of slanted steel dashes. Display type is Archivo at its
-  condensed widths (italic caps for headlines, upright for the font-narrow labels); Geist for body
-  copy, Geist Mono for numbers.
-  Colors: night = page, plate = cards, edge = card borders, line = the grey rim, steel / fog =
-  dashes and muted text, snow = text, royal = the blue fill, sky = blue text and lines on black,
-  ball = basketball orange (the mark and burns only), up / down = price moves,
-  big12 / sec / bigten / acc / bigeast = the five conferences (our palette, with a -hi shade for
+  Design language: the leaderboard at 3 a.m. A near-black page with a faint grid, violet plates
+  with a hairline neon edge, cyan readouts, and angular display capitals. Display type is Chakra
+  Petch (upright caps for headlines and big numbers), labels are Saira Condensed caps (font-narrow),
+  body copy is Geist and numbers in tables are JetBrains Mono.
+  Colors: night = page, plate = cards, edge = card borders, line = the light edge, steel / fog =
+  dividers and muted text, snow = text, royal = the violet fill (white text sits on it), royal-2 =
+  deeper violet, sky = cyan text and lines on black, ball = hot pink (the mark's spark and burns),
+  up / down = price moves, usa / china = the two group coins (our palette, with a -hi shade for
   text on black).
 */
 @theme {
-  --color-night: #0a0b0d;
-  --color-night-2: #111216;
-  --color-plate: #17181c;
-  --color-plate-2: #202227;
-  --color-edge: #30333a;
-  --color-line: #c4c8cd;
-  --color-steel: #6c737b;
-  --color-fog: #9ba2aa;
-  --color-snow: #f3f5f7;
-  --color-royal: #1d66db;
-  --color-royal-2: #0d47a8;
-  --color-sky: #6aa8ff;
-  --color-ball: #ff6b1a;
-  --color-up: #36d07c;
-  --color-up-hot: #4fe38c;
-  --color-down: #ff5f57;
-  --color-down-hot: #ff6e63;
-  --color-big12: #e23744;
-  --color-big12-hi: #ff6b76;
-  --color-sec: #f4ad00;
-  --color-sec-hi: #ffc53d;
-  --color-bigten: #2f5bea;
-  --color-bigten-hi: #7d9bff;
-  --color-acc: #10a594;
-  --color-acc-hi: #2fd3bf;
-  --color-bigeast: #7b47e0;
-  --color-bigeast-hi: #a985ff;
+  --color-night: #07060b;
+  --color-night-2: #0d0b14;
+  --color-plate: #13101c;
+  --color-plate-2: #1c1828;
+  --color-edge: #2d2742;
+  --color-line: #8e86a8;
+  --color-steel: #5f5878;
+  --color-fog: #a39cbc;
+  --color-snow: #f2f0fa;
+  --color-royal: #6d35ff;
+  --color-royal-2: #4a1fc2;
+  --color-sky: #35e8d5;
+  --color-ball: #ff3d71;
+  --color-up: #2fe39a;
+  --color-up-hot: #5cf2b3;
+  --color-down: #ff5f6d;
+  --color-down-hot: #ff7a86;
+  --color-usa: #3f6dff;
+  --color-usa-hi: #8aa6ff;
+  --color-china: #f0353f;
+  --color-china-hi: #ff7f86;
 
-  /* The grey rim: a black gap, then a light grey ring, like a sticker edge. */
-  --shadow-hard: 0 0 0 3px var(--color-night), 0 0 0 5px rgb(196 200 205 / 0.5);
-  --shadow-hard-sm: 0 0 0 2px var(--color-night), 0 0 0 3px rgb(196 200 205 / 0.45);
-  --shadow-hard-lg: 0 0 0 4px var(--color-night), 0 0 0 7px var(--color-line);
+  /* The neon edge: a dark gap, then a thin violet ring with a soft glow. */
+  --shadow-hard: 0 0 0 2px var(--color-night), 0 0 0 3px rgb(109 53 255 / 0.55), 0 0 22px -6px rgb(109 53 255 / 0.55);
+  --shadow-hard-sm: 0 0 0 1px var(--color-night), 0 0 0 2px rgb(109 53 255 / 0.45);
+  --shadow-hard-lg: 0 0 0 3px var(--color-night), 0 0 0 5px rgb(109 53 255 / 0.8), 0 0 40px -8px rgb(53 232 213 / 0.35);
   --shadow-soft: 0 24px 50px -24px rgb(0 0 0 / 0.9);
 
   --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
@@ -54,10 +48,10 @@
 
 @theme inline {
   --font-display: var(--ff-display), "Arial Black", system-ui, sans-serif;
-  --font-narrow: var(--ff-display), "Arial Narrow", sans-serif;
+  --font-narrow: var(--ff-narrow), "Arial Narrow", sans-serif;
   --font-sans: var(--ff-sans), system-ui, sans-serif;
   --font-mono: var(--ff-mono), ui-monospace, monospace;
-  --font-hand: var(--ff-display), "Arial Narrow", sans-serif;
+  --font-hand: var(--ff-narrow), "Arial Narrow", sans-serif;
 }
 
 @keyframes pulse-dot {
@@ -83,7 +77,7 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
 }
-/* Bracket lines drawing themselves in (paths use pathLength="1"). */
+/* Lines drawing themselves in (paths use pathLength="1"). */
 @keyframes draw {
   to { stroke-dashoffset: 0; }
 }
@@ -111,7 +105,7 @@
   from { transform: scale(0.6); opacity: 0.9; }
   to { transform: scale(1.4); opacity: 0; }
 }
-/* Ticket stamp and confetti on finished picks; the swish banner on a burn. */
+/* Ticket stamp and confetti on finished picks; the banner on a burn. */
 @keyframes stamp {
   0% { transform: scale(2.4) rotate(-28deg); opacity: 0; }
   55% { transform: scale(0.9) rotate(-4deg); opacity: 1; }
@@ -150,13 +144,16 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Black, with a royal glow coming off the top. */
+/* Near-black, a violet glow off the top, a cyan one in the corner, and a faint grid. */
 body {
   background-color: var(--color-night);
   background-image:
-    radial-gradient(900px 420px at 12% -140px, rgb(29 102 219 / 0.3), transparent 70%),
-    radial-gradient(700px 360px at 100% -60px, rgb(29 102 219 / 0.14), transparent 70%);
-  background-repeat: no-repeat;
+    radial-gradient(900px 420px at 12% -140px, rgb(109 53 255 / 0.32), transparent 70%),
+    radial-gradient(700px 360px at 100% -60px, rgb(53 232 213 / 0.12), transparent 70%),
+    linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
   color: var(--color-snow);
 }
 
@@ -175,23 +172,20 @@ body {
 }
 
 @layer base {
-  /* Headlines and big numbers: heavy italic condensed capitals. */
+  /* Headlines and big numbers: angular upright capitals. */
   .font-display {
-    font-style: italic;
     text-transform: uppercase;
-    font-stretch: 72%;
+    font-weight: 700 !important;
   }
-  /* Labels: the same face at its narrowest, upright. */
+  /* Labels: condensed caps. */
   .font-narrow {
-    font-stretch: 62%;
+    font-weight: 700;
   }
-  /* Side notes: italic narrow capitals. */
+  /* Side notes: condensed caps in a lighter weight. */
   .font-hand {
-    font-style: italic;
-    font-weight: 800;
+    font-weight: 600;
     text-transform: uppercase;
-    font-stretch: 68%;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
   }
 }
 
@@ -202,47 +196,50 @@ body {
     border: 1px solid var(--color-edge);
   }
 
-  /* Hover lift for anything with the grey rim: the rim turns blue. */
+  /* Hover lift for anything with the neon edge: the edge turns cyan. */
   .press {
     transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
   .press:hover {
     transform: translateY(-2px);
-    box-shadow: 0 0 0 3px var(--color-night), 0 0 0 5px var(--color-sky);
+    box-shadow: 0 0 0 2px var(--color-night), 0 0 0 3px var(--color-sky), 0 0 26px -6px rgb(53 232 213 / 0.6);
   }
   .press:active {
     transform: translateY(1px);
   }
 
-  /* A slanted royal plate behind a word. */
+  /* A word "selected" like text in a terminal: a violet block behind it, cyan cursor after it. */
   .hl {
     color: var(--color-snow);
-    background: linear-gradient(100deg, transparent 0.16em, var(--color-royal) 0.16em calc(100% - 0.16em), transparent calc(100% - 0.16em));
-    padding: 0 0.26em;
-    margin: 0 -0.06em;
+    background: var(--color-royal);
+    padding: 0 0.14em;
+    margin: 0 0.02em;
+    box-shadow: 0.12em 0 0 var(--color-sky);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
-  /* Slanted steel stripes for empty or "rest of the field" areas. */
+  /* Diagonal steel stripes for empty or "rest of the field" areas. */
   .hatch {
     background-image: repeating-linear-gradient(115deg, rgb(108 115 123 / 0.3) 0 7px, transparent 7px 15px);
   }
 
-  /* Faint speed lines for feature sections. */
+  /* Faint scanlines for feature sections. */
   .ruled-dark {
-    background-image: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.022) 0 2px, transparent 2px 24px);
+    background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.022) 0 1px, transparent 1px 4px);
   }
 
-  /* A row of slanted steel dashes, used as a divider. */
+  /* A loading bar of blocks, used as a divider: a cyan head, then violet and steel blocks. */
   .dashes {
     height: 10px;
-    background: repeating-linear-gradient(90deg, var(--color-steel) 0 38px, transparent 38px 50px, var(--color-steel) 50px 72px, transparent 72px 84px, var(--color-steel) 84px 140px, transparent 140px 152px);
-    transform: skewX(-38deg);
+    background:
+      linear-gradient(90deg, var(--color-sky) 0 14px, transparent 14px) left / 100% 100% no-repeat,
+      repeating-linear-gradient(90deg, var(--color-royal) 0 14px, transparent 14px 20px) 20px 0 / 120px 100% no-repeat,
+      repeating-linear-gradient(90deg, var(--color-steel) 0 14px, transparent 14px 20px) 140px 0 / 100% 100% no-repeat;
   }
 }
 
-/* Self-drawing bracket line. Set --d for a delay. */
+/* Self-drawing line. Set --d for a delay. */
 .draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;

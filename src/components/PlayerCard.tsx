@@ -4,8 +4,8 @@ import { pumpUrl } from "@/config/site";
 import { changeColor, fmtCompact, fmtDir, fmtUsd, fmtUsdShort } from "@/lib/format";
 import type { PlayerRow } from "@/lib/market-context";
 
-// A player coin's card, in its team's colours: first name small, last name set big, the player's
-// initials as a watermark and the team coin it trades against. No photos, no logos.
+// A model coin's card, in its lab's colours: first word small, the rest set big, the initials as a
+// watermark and the lab coin it trades against. No logos.
 export default function PlayerCard({ p }: { p: PlayerRow }) {
   const t = p.team;
   const m = p.market;
@@ -56,7 +56,7 @@ export default function PlayerCard({ p }: { p: PlayerRow }) {
         {[
           ["Mkt cap", m ? fmtUsdShort(m.marketCap) : "—"],
           ["Vol 24h", m && p.fullMarket ? fmtUsdShort(m.volume24h) : "—"],
-          p.holders ? ["Holders", fmtCompact(p.holders.count)] : ["Team", t.abbr],
+          p.holders ? ["Holders", fmtCompact(p.holders.count)] : ["Lab", t.abbr],
         ].map(([k, v]) => (
           <div key={k} className="px-1 py-2">
             <dt className="font-narrow text-[12px] font-bold uppercase tracking-[0.06em] text-snow/55">{k}</dt>

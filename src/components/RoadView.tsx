@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TEAMS, isAlive } from "@/config/candidates";
-import { CURRENT_STAGE, STAGES, stageIndex } from "@/config/race";
+import { TEAMS } from "@/config/candidates";
+import { CURRENT_STAGE, EVENTS, STAGES, stageIndex } from "@/config/race";
 import PageHero from "./PageHero";
-import Bracket from "./road/Bracket";
 import Calendar from "./road/Calendar";
+import Checkpoints from "./road/Checkpoints";
 import Pickem from "./road/Pickem";
 import { Segmented, Wrap } from "./ui";
 
@@ -14,7 +14,7 @@ const VIEWS: View[] = ["road", "calendar", "pickem"];
 
 export default function RoadView() {
   const [view, setView] = useState<View>("road");
-  const alive = TEAMS.filter(isAlive).length;
+  const decided = EVENTS.filter((e) => e.result).length;
   const current = stageIndex(CURRENT_STAGE);
 
   useEffect(() => {
@@ -32,16 +32,16 @@ export default function RoadView() {
 
   const chips = [
     ["Stage", STAGES[current].label],
-    ["Alive", `${alive}/${TEAMS.length}`],
-    ["Final Four", "Apr 3, 2027 · Detroit"],
+    ["Checkpoints", `${decided}/${EVENTS.length} decided`],
+    ["Crown", "Dec 31, 2027 · noon ET"],
   ];
 
   return (
     <>
-      <PageHero variant="cobalt" kicker="Road to the Final Four" title="The Road" subtitle={`${alive} coin teams left, one champion. Survive and advance.`}>
+      <PageHero variant="cobalt" kicker="Road to the 2027 crown" title="The Race" subtitle={`${TEAMS.length} labs, ${EVENTS.length} checkpoints, one crown. Who holds the #1 model when the leaderboard is checked?`}>
         <div className="mt-6 flex flex-wrap gap-2">
           {chips.map(([k, v]) => (
-            <span key={k} className="rounded-md border-2 border-edge bg-plate px-3 py-1.5 font-narrow text-sm font-bold uppercase tracking-[0.06em]">
+            <span key={k} className="rounded-md border border-edge bg-plate px-3 py-1.5 font-narrow text-sm font-bold uppercase tracking-[0.06em]">
               <span className="text-snow/60">{k}</span> <span className="text-sky">{v}</span>
             </span>
           ))}
@@ -69,7 +69,7 @@ export default function RoadView() {
                   {state === "now" && " · ● Now"}
                   {state === "done" && " · ✓"}
                 </div>
-                <div className="mt-1 font-display font-black text-xl leading-tight tracking-[-0.01em]">{s.label}</div>
+                <div className="mt-1 font-display text-xl leading-tight tracking-[-0.01em]">{s.label}</div>
                 {state === "now" && <div className="mt-1 text-sm">{s.blurb}</div>}
               </li>
             );
@@ -78,18 +78,18 @@ export default function RoadView() {
 
         <div className="mb-8 mt-8">
           <Segmented
-            label="Road view"
+            label="Race view"
             value={view}
             onChange={pick}
             options={[
-              { v: "road", l: "Bracket" },
+              { v: "road", l: "Checkpoints" },
               { v: "calendar", l: "Calendar" },
               { v: "pickem", l: "Pick'em" },
             ]}
           />
         </div>
 
-        {view === "road" && <Bracket />}
+        {view === "road" && <Checkpoints />}
         {view === "calendar" && <Calendar />}
         {view === "pickem" && <Pickem />}
       </Wrap>

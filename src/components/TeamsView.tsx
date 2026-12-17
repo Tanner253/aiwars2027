@@ -16,7 +16,7 @@ const ROW_H = 60;
 
 type Ranked = TeamRow & { rank: number; move: number };
 
-// The board ranks by market cap; before launch it ranks by Polymarket title odds.
+// The board ranks by market cap; before launch it ranks by Polymarket's odds of holding #1.
 // Movement compares against the 24h-ago ranking (mcap / (1 + change), or odds − day change).
 function rank(rows: TeamRow[], byMcap: boolean): Ranked[] {
   const now = (r: TeamRow) => (byMcap ? (r.market?.marketCap ?? -1) : (r.odds ?? -1));
@@ -37,7 +37,7 @@ function rank(rows: TeamRow[], byMcap: boolean): Ranked[] {
 
 export default function TeamsView() {
   const rows = useTeamRows();
-  const { loaded, oddsLoaded } = useMarket();
+  const { loaded, oddsLoaded, oddsUrl } = useMarket();
   const [view, setView] = useState<"table" | "cards">("table");
 
   useEffect(() => {
@@ -67,13 +67,13 @@ export default function TeamsView() {
     <>
       <PageHero
         variant="hoop"
-        kicker={`${TEAMS.length} coins · one champion`}
-        title="The Teams"
+        kicker={`${TEAMS.length} coins · one #1`}
+        title="The Labs"
         titleClass="text-[clamp(48px,7vw,104px)]"
-        subtitle={`The ${TEAMS.length} title favorites, ${alive} still alive. Every coin feeds $${SITE.ticker}.`}
+        subtitle={`The ${TEAMS.length} labs racing for the #1 model, ${alive} in the race. Every coin feeds $${SITE.ticker}.`}
         aside={
           <div className="grid auto-rows-fr grid-cols-2 gap-3 md:w-[440px]">
-            <StatBlock tone="ink" label="Still alive" value={`${alive}/${TEAMS.length}`} valueClass="text-[clamp(26px,3vw,38px)]" />
+            <StatBlock tone="ink" label="In the race" value={`${alive}/${TEAMS.length}`} valueClass="text-[clamp(26px,3vw,38px)]" />
             <StatBlock label="Total market cap" value={pre ? (loaded ? "Pre-launch" : "—") : fmtUsdShort(totalCap)} valueClass="text-[clamp(22px,2.6vw,34px)]" />
             <StatBlock tone="volt" label="Avg 24h change" value={fmtPct(avgChange)} valueClass="text-[clamp(22px,2.6vw,34px)]" />
             <StatBlock tone="hoop" label="24h volume" value={pre ? "—" : fmtUsdShort(totalVol)} valueClass="text-[clamp(22px,2.6vw,34px)]" />
@@ -84,7 +84,7 @@ export default function TeamsView() {
       <Wrap className="pt-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label="Teams view"
+            label="Labs view"
             value={view}
             onChange={pickView}
             options={[
@@ -92,7 +92,7 @@ export default function TeamsView() {
               { v: "cards", l: "Cards" },
             ]}
           />
-          <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-snow/60">Ranked by {byMcap ? "market cap" : "Polymarket title odds"}</span>
+          <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-snow/60">Ranked by {byMcap ? "market cap" : "Polymarket odds of #1"}</span>
         </div>
 
         {view === "table" ? (
@@ -107,7 +107,7 @@ export default function TeamsView() {
 
         <p className="mt-5 font-narrow text-sm font-bold uppercase tracking-[0.06em] text-snow/55">
           Odds: live from{" "}
-          <a href={SITE.polymarketEvent} target="_blank" rel="noopener noreferrer" className="text-sky underline-offset-2 hover:underline">
+          <a href={oddsUrl} target="_blank" rel="noopener noreferrer" className="text-sky underline-offset-2 hover:underline">
             Polymarket ↗
           </a>
         </p>
@@ -141,7 +141,7 @@ function Board({ rows, byMcap, ready }: { rows: Ranked[]; byMcap: boolean; ready
           <span className="hidden md:inline">Pos</span>
         </span>
         <span className={`${th} hidden md:block`}>Mv</span>
-        <span className={th}>Team</span>
+        <span className={th}>Lab</span>
         <span className={`${th} text-right ${byMcap ? "hidden md:block" : "text-sky"}`}>Odds</span>
         <span className={`${th} text-right ${byMcap ? "text-sky" : "hidden md:block"}`}>Mkt cap</span>
         <span className={`${th} text-right`}>
@@ -206,7 +206,7 @@ function Board({ rows, byMcap, ready }: { rows: Ranked[]; byMcap: boolean; ready
               {cells}
             </a>
           ) : (
-            <a key={r.id} id={r.id} href={r.pmUrl} target="_blank" rel="noopener noreferrer" aria-label={`${r.name}: title odds on Polymarket`} className={cls} style={style}>
+            <a key={r.id} id={r.id} href={r.pmUrl} target="_blank" rel="noopener noreferrer" aria-label={`${r.name}: odds of #1 on Polymarket`} className={cls} style={style}>
               {cells}
             </a>
           );

@@ -7,7 +7,7 @@ const description = "The 2027 Fan Card: every wallet on the roster, ranked. Earl
 export const metadata: Metadata = {
   title: "Fan Card",
   description,
-  ...share("2027 Fan Card | March Madness 2027", description),
+  ...share("2027 Fan Card | AI Wars 2027", description),
 };
 
 export default function FansPage() {

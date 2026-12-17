@@ -6,7 +6,7 @@ import { SITE } from "@/config/site";
 import { ENTERED_KEY } from "@/lib/splash";
 import Badge from "./Badge";
 
-const GATED = new Set(["/", "/madness", "/teams", "/road", "/fans"]);
+const GATED = new Set(["/", "/aiwars", "/labs", "/race", "/fans"]);
 
 export default function Splash() {
   const path = (usePathname() ?? "/").replace(/\/+$/, "") || "/";
@@ -52,20 +52,24 @@ export default function Splash() {
       }`}
     >
       <div aria-hidden="true" className="absolute inset-0">
-        <div className="absolute -left-24 top-0 h-full w-[18%] min-w-[90px] -skew-x-[18deg] bg-royal/80" />
-        <div className="absolute -right-24 top-0 h-full w-[18%] min-w-[90px] -skew-x-[18deg] bg-royal/80" />
-        <svg viewBox="0 0 400 300" className="absolute bottom-10 left-[14%] hidden w-[300px] text-royal md:block" fill="none" stroke="currentColor" strokeWidth="7">
-          <path d="M0 30h80v60H0M80 60h70M0 150h80v60H0M80 180h70M150 60v120M150 120h90" />
+        <div className="absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.04)_1px,transparent_1px)] bg-[size:48px_48px]" />
+        <div className="absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-royal/25 blur-3xl" />
+        <svg viewBox="0 0 300 300" className="absolute bottom-10 left-[10%] hidden w-[260px] text-royal md:block" fill="currentColor" aria-hidden="true">
+          {[260, 210, 170, 120, 80].map((w, i) => (
+            <rect key={i} x="0" y={20 + i * 54} width={w} height="36" rx="4" opacity={1 - i * 0.15} />
+          ))}
         </svg>
-        <svg viewBox="0 0 400 300" className="absolute right-[14%] top-10 hidden w-[300px] -scale-x-100 text-royal md:block" fill="none" stroke="currentColor" strokeWidth="7">
-          <path d="M0 30h80v60H0M80 60h70M0 150h80v60H0M80 180h70M150 60v120M150 120h90" />
+        <svg viewBox="0 0 300 300" className="absolute right-[10%] top-10 hidden w-[260px] -scale-x-100 text-sky/70 md:block" fill="currentColor" aria-hidden="true">
+          {[260, 210, 170, 120, 80].map((w, i) => (
+            <rect key={i} x="0" y={20 + i * 54} width={w} height="36" rx="4" opacity={1 - i * 0.15} />
+          ))}
         </svg>
       </div>
 
       <div className="relative flex animate-rise flex-col items-center px-4 text-center">
         <Badge size={128} className="drop-shadow-[0_16px_28px_rgba(0,0,0,0.65)]" />
-        <div className="mt-7 font-display text-[clamp(56px,12vw,128px)] font-black leading-[0.84] tracking-[-0.01em]">
-          March Madness
+        <div className="mt-7 font-display text-[clamp(56px,12vw,128px)] leading-[0.9] tracking-[-0.02em]">
+          AI Wars
           <br />
           <span className="hl">2027</span>
         </div>
@@ -75,9 +79,9 @@ export default function Splash() {
           ref={button}
           type="button"
           onClick={enter}
-          className="press mt-9 -skew-x-12 border border-royal bg-royal px-9 py-4 text-snow shadow-hard-lg"
+          className="press mt-9 rounded-md border border-royal bg-royal px-9 py-4 text-snow shadow-hard-lg"
         >
-          <span className="inline-block skew-x-12 font-narrow text-2xl font-black uppercase tracking-[0.06em]">Enter the bracket →</span>
+          <span className="inline-block font-narrow text-2xl font-black uppercase tracking-[0.06em]">Enter the arena →</span>
         </button>
       </div>
     </div>
