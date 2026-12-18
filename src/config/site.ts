@@ -4,8 +4,7 @@ export const SITE = {
   name: "AI Wars 2027",
   ticker: "AIWARS",
   url: "https://aiwars2027.vercel.app",
-  // Paste the $AIWARS contract address here once it's live on pump.fun.
-  mainMint: "",
+  mainMint: "FbsZ7MoA2nLL58ineVZ23Cq4RB7ChHLH6Ct6H8MYpump",
   totalSupply: 1_000_000_000,
   // The 2027 crown: whoever holds #1 on the Text Arena leaderboard at noon ET, Dec 31, 2027.
   // The 2026 crown (Dec 31, 2026) is the first checkpoint (titleDay).
