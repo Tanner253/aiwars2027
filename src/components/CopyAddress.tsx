@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Copy, Check } from "lucide-react";
+import { copyText } from "@/lib/copy";
 
 export default function CopyAddress({ address }: { address: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -16,10 +17,7 @@ export default function CopyAddress({ address }: { address: string }) {
         <p className="eyebrow mb-1.5">Contract address</p>
         <p className="font-mono text-xs break-all select-all">{address || "Available at launch"}</p>
       </div>
-      {address && <button className="btn compact shrink-0" type="button" onClick={async () => {
-        try { await navigator.clipboard.writeText(address); setState("copied"); }
-        catch { setState("failed"); }
-      }} aria-live="polite">
+      {address && <button className="btn compact shrink-0" type="button" onClick={async () => setState(await copyText(address) ? "copied" : "failed")} aria-live="polite">
         {state === "copied" ? <><Check size={14}/> Copied</> : state === "failed" ? "Copy failed" : <><Copy size={14}/> Copy</>}
       </button>}
     </div>
