@@ -22,17 +22,21 @@ function mix(i: number) {
   return (m ^ (m >>> 16)) >>> 0;
 }
 
+// The opening rings teach the line: dead ahead, a nudge, a short move, then the full pattern.
+const warmup = [0, .4, .7];
 export function gateX(i: number) {
   if (i < 0) return 0;
   const seed = mix(Math.floor(i / 6));
   const line = lines[(seed >>> 1) % lines.length];
   const jitter = i === 0 ? 0 : mix(i) % 9 - 4;
-  return (line[i % 6] + jitter) * (seed & 1 ? -1 : 1) / 10;
+  const x = (line[i % 6] + jitter) * (seed & 1 ? -1 : 1) / 10;
+  return i < warmup.length ? x * warmup[i] : x;
 }
 
 const tempos = [43, 39, 35, 31, 27, 24, 23, 22, 21];
+// Ten rings a stage through stage 5, then twenty: top speed after about a minute of clean flying.
 export function stage(gates: number) {
-  return gates < 30 ? 1 + Math.floor(gates / 6) : Math.min(9, 6 + Math.floor((gates - 30) / 10));
+  return gates < 50 ? 1 + Math.floor(gates / 10) : Math.min(9, 6 + Math.floor((gates - 50) / 20));
 }
 export function gateDuration(gates: number) {
   return tempos[stage(gates) - 1];
