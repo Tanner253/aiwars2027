@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SITE } from "@/config/site";
 import { fmtCompact, fmtNum, fmtPct } from "@/lib/format";
 import { useMarket } from "@/lib/market-context";
-import { CycleTimer } from "./Countdown";
+import { CycleTimer, useNextCycle } from "./Countdown";
 import styles from "./BurnCam.module.css";
 
 // Small, tileable noise field for the heat currents. A fixed-size texture
@@ -249,8 +249,8 @@ export default function BurnCam() {
   const burned = stats?.totalBurned ?? 0;
   const percentage = (burned / SITE.totalSupply) * 100;
   const hasData = !!stats && (burned > 0 || stats.cycles > 0);
-  const offline = statsFailed && !!mints.main;
-  const timer = !statsFailed && stats?.nextCycleAt;
+  const offline = (statsFailed || !stats) && !!mints.main;
+  const timer = useNextCycle();
   return (
     <section className={`panel ${styles.meter}`} aria-label="Burn meter">
       <button type="button" className={styles.pause} onClick={() => setPaused(v => !v)}
@@ -267,7 +267,7 @@ export default function BurnCam() {
           <p className="text-[13px] leading-relaxed text-fog sm:text-sm">
             {!loaded ? "Loading supply…" : hasData ? (
               <>{percentage > 0 && percentage < 0.01 ? "<0.01%" : fmtPct(percentage, false)} of supply{statsFailed && " · Last known"}</>
-            ) : offline ? "Supply unavailable" : mints.main ? "Awaiting the first burn" : "Burns start at launch"}
+            ) : offline ? "Supply unavailable" : "No burns confirmed yet."}
           </p>
         </div>
       </div>
@@ -277,9 +277,9 @@ export default function BurnCam() {
           <dd>{fmtNum(SITE.totalSupply)}</dd>
         </div>
         <div>
-          <dt className="eyebrow">{timer ? "Next cycle" : "Cycle time"}</dt>
+          <dt className="eyebrow">Next cycle</dt>
           <dd>
-            {timer && stats ? <CycleTimer next={timer} intervalMs={stats.cycleIntervalMs} /> : "5 min"}
+            {timer && stats ? <CycleTimer next={timer} intervalMs={stats.cycleIntervalMs} /> : "—"}
           </dd>
         </div>
       </dl>

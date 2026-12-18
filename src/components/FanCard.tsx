@@ -108,7 +108,7 @@ export default function FanCard() {
         subtitle={`Wallets holding $${SITE.ticker} or a lab coin join the roster. Earlier and more consistent holders rank higher.`}
       >
         {status === "closed" && (
-          <p className="fan-closed"><LockKeyhole size={15} aria-hidden />Roster opens when ${SITE.ticker} launches</p>
+          <p className="fan-closed"><LockKeyhole size={15} aria-hidden />Roster pending · Preview tiers and badges below</p>
         )}
       </PageHero>
 

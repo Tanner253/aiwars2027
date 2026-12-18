@@ -16,12 +16,12 @@ const source: Record<string, string> = {
 
 // The latest burns, newest first, each linked to its transaction.
 export default function BurnFeed({ limit = 8 }: { limit?: number }) {
-  const { stats, mints, loaded } = useMarket();
+  const { stats, loaded } = useMarket();
   const now = useNow(30_000);
   const burns = (stats?.burnLog ?? []).slice(0, limit);
   return (
     <div className="burn-feed">
-      <h3 className="eyebrow"><span className="feed-dot" />Recent burns</h3>
+      <h3 className="eyebrow">{burns.length > 0 && <span className="feed-dot" />}Recent burns</h3>
       {burns.length ? (
         <ol>
           {burns.map((b) => (
@@ -42,7 +42,7 @@ export default function BurnFeed({ limit = 8 }: { limit?: number }) {
       ) : (
         <div className="feed-empty">
           <Flame size={34} aria-hidden="true" />
-          <p>{!loaded ? "Loading burns…" : mints.main ? "No burns yet. The first one shows up here, with its transaction." : "Burns show up here, live, as soon as the coins launch."}</p>
+          <p>{!loaded ? "Loading burns…" : "No burn transactions reported yet."}</p>
         </div>
       )}
     </div>

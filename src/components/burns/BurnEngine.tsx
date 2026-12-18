@@ -9,7 +9,7 @@ import { fmtCompact, fmtNum, fmtSol, fmtUsdShort } from "@/lib/format";
 import { MAIN_KEY } from "@/lib/market";
 import { useMarket } from "@/lib/market-context";
 import { useReducedMotion } from "@/lib/useReducedMotion";
-import { CycleTimer } from "../Countdown";
+import { CycleTimer, useNextCycle } from "../Countdown";
 import BurnFeed from "./BurnFeed";
 import "./burns.css";
 
@@ -19,9 +19,9 @@ const BLOCKS = 100;
 const perBlock = SITE.totalSupply / BLOCKS;
 
 const steps = [
-  { Icon: Repeat2, title: "Trade", body: `Buy or sell any of the ${COINS} coins on pump.fun.` },
+  { Icon: Repeat2, title: "Trade", body: `Trades in ${token} and the lab coins take place on pump.fun.` },
   { Icon: Coins, title: "Fees", body: "Every trade pays a creator fee into one wallet." },
-  { Icon: Timer, title: "Buy back", body: `Every 5 minutes the engine claims the fees and uses a share to buy ${token}.` },
+  { Icon: Timer, title: "Buy back", body: `The engine can use a share of collected fees to buy ${token}.` },
   { Icon: Flame, title: "Burn", body: "Those tokens are destroyed on-chain. The supply only goes down." },
 ];
 
@@ -75,7 +75,7 @@ function BurnFuel() {
           </li>
         ))}
       </ul>
-      <p className="fuel-note">More trading means more fees, and more fees mean bigger burns.</p>
+      <p className="fuel-note">A share of creator fees can fund buybacks and burns.</p>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export default function BurnEngine() {
   const { stats, statsFailed, mints, loaded } = useMarket();
   const still = useReducedMotion();
   const burned = stats?.totalBurned ?? 0;
-  const live = !!mints.main;
+  const nextCycle = useNextCycle();
   const started = burned > 0;
   const pct = (burned / SITE.totalSupply) * 100;
   const shown = useTween(burned, still);
@@ -97,27 +97,27 @@ export default function BurnEngine() {
     <section className="burn-engine" id="burns" aria-labelledby="burn-title">
       <div className="burn-head">
         <h2 id="burn-title" className="font-display">Burn <span>engine</span></h2>
-        {live && loaded && !statsFailed && <span className="live-tag"><i />Live</span>}
+        {nextCycle && <span className="live-tag"><i />Live</span>}
         <Link href="/aiwars/" className="text-link">{token} details <ArrowRight size={15} /></Link>
       </div>
 
       <div className="burn-grid">
         <div className="furnace">
-          <p className="eyebrow"><Flame size={15} />{cold ? `${token} supply` : `${token} burned forever`}</p>
+          <p className="eyebrow"><Flame size={15} />{cold ? `${token} initial supply` : `${token} burned forever`}</p>
           <p className={cold ? "burn-count cold font-display" : "burn-count font-display"} aria-hidden="true">
             {!loaded ? "—" : started ? fmtNum(shown) : fmtNum(SITE.totalSupply)}
           </p>
           <p className="sr-only" aria-live="polite">
-            {!loaded ? "" : started ? `${fmtNum(burned)} ${token} burned, ${pctText} of the supply.` : `${fmtNum(SITE.totalSupply)} ${token} supply, none burned yet.`}
+            {!loaded ? "" : started ? `${fmtNum(burned)} ${token} burned, ${pctText} of the supply.` : `${fmtNum(SITE.totalSupply)} ${token} initial supply.`}
           </p>
           <p className="burn-note">
             {!loaded ? "Loading the supply…" : started ? (
               <><strong>{pctText}</strong> of the supply is gone{statsFailed && " · last known"}</>
-            ) : live ? "Every trade shrinks it. The first burn lands within minutes." : "Every trade will shrink it. Burns start the moment the coins launch."}
+            ) : !stats || statsFailed ? "Waiting for supply data." : "No burns confirmed yet."}
           </p>
 
           <div className="supply-blocks" role="img"
-            aria-label={`Supply: ${fmtNum(burned)} of ${fmtNum(SITE.totalSupply)} ${token} burned`}>
+            aria-label={stats ? `Supply: ${fmtNum(burned)} of ${fmtNum(SITE.totalSupply)} ${token} burned` : "Burn data unavailable"}>
             {Array.from({ length: BLOCKS }, (_, i) => {
               const fill = Math.max(0, Math.min(1, lit - i));
               return (
@@ -128,18 +128,18 @@ export default function BurnEngine() {
           </div>
           <dl className="supply-legend">
             <div><dt>Started with</dt><dd>{fmtNum(SITE.totalSupply)}</dd></div>
-            <div className="hot"><dt>Burned</dt><dd>{loaded ? fmtNum(burned) : "—"}</dd></div>
-            <div><dt>Left</dt><dd>{loaded ? fmtNum(SITE.totalSupply - burned) : "—"}</dd></div>
+            <div className="hot"><dt>Burned</dt><dd>{stats ? fmtNum(burned) : "—"}</dd></div>
+            <div><dt>Left</dt><dd>{stats ? fmtNum(SITE.totalSupply - burned) : "—"}</dd></div>
           </dl>
           <p className="block-key">1 block = {fmtCompact(perBlock)} {token}</p>
 
           <dl className="burn-stats">
-            <div><dt>SOL spent on burns</dt><dd>{stats && started ? fmtSol(stats.solToBurn) : "—"}</dd></div>
+            <div><dt>SOL spent on burns</dt><dd>{stats?.cycles ? fmtSol(stats.solToBurn) : "—"}</dd></div>
             <div><dt>Burn cycles</dt><dd>{stats && stats.cycles > 0 ? fmtNum(stats.cycles) : "—"}</dd></div>
-            <div><dt>Next burn</dt><dd>
-              {stats?.nextCycleAt && !statsFailed
-                ? <CycleTimer next={stats.nextCycleAt} intervalMs={stats.cycleIntervalMs} />
-                : "Every 5 min"}
+            <div><dt>Next cycle</dt><dd>
+              {nextCycle && stats
+                ? <CycleTimer next={nextCycle} intervalMs={stats.cycleIntervalMs} />
+                : "—"}
             </dd></div>
           </dl>
         </div>
@@ -163,10 +163,10 @@ export default function BurnEngine() {
       <ul className="token-facts">
         <li><Coins size={16} />{fmtCompact(SITE.totalSupply)} starting supply</li>
         <li><ShieldCheck size={16} />No new tokens can be minted</li>
-        <li><Timer size={16} />A burn cycle every 5 minutes</li>
+        <li><Timer size={16} />5-minute fee checks when active</li>
         <li>
           <Flame size={16} />
-          {live ? (
+          {mints.main ? (
             <a href={`https://solscan.io/token/${mints.main}`} target="_blank" rel="noopener noreferrer">
               Every burn is on Solscan <ArrowUpRight size={14} />
             </a>

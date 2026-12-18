@@ -28,7 +28,7 @@ const steps = [
   {
     Icon: Wallet,
     title: "The engine collects",
-    body: "Every five minutes, an automated process claims the fees and records how much each coin contributed.",
+    body: "When active, the engine checks for creator fees every five minutes and tracks each coin’s contribution.",
   },
   {
     Icon: Flame,
@@ -100,6 +100,7 @@ function MarketOverview() {
   const market = markets[MAIN_KEY];
   const holder = holders[MAIN_KEY];
   const now = useNow(30_000);
+  const engine = stats?.cycles ? stats : null;
   const dex = `https://dexscreener.com/solana/${mints.main}`;
   const metrics = [
     {
@@ -120,11 +121,11 @@ function MarketOverview() {
       ),
     },
     { label: "Tokens burned", value: fmtNum(stats?.totalBurned) },
-    { label: "SOL routed", value: fmtSol(stats?.totalSolRouted) },
-    { label: "Buy and burn", value: fmtSol(stats?.solToBurn) },
+    { label: "SOL routed", value: fmtSol(engine?.totalSolRouted) },
+    { label: "Buy and burn", value: fmtSol(engine?.solToBurn) },
     {
       label: "Cycles",
-      value: fmtNum(stats?.cycles),
+      value: fmtNum(engine?.cycles),
       detail: stats?.lastCycleAt && now !== null && `Last run ${timeAgo(stats.lastCycleAt, now)}`,
     },
   ];
