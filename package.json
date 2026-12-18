@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --experimental-strip-types --no-warnings --test tests/arcade-overdrive.mjs tests/arcade-scale-up.mjs",
+    "test:rankings": "node --test tests/rankings.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
