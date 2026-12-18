@@ -9,14 +9,20 @@ Open Font License). No AI lab's logo, artwork or marks are used, and no leaderbo
 cd brand
 npm install
 node render.js
+node arcade.js
 ```
 
-`render.js` writes:
+`arcade.js` writes the arcade-look images from the site's own art and title (run `npm ci` in the site root first):
 
 | File | Size | Use |
 | --- | --- | --- |
 | `public/brand/aiwars-pfp-1024.png`, `-400.png` | 1024, 400 | The coin image: profile picture (X, Telegram, pump.fun image) |
 | `public/brand/aiwars-banner-1500x500.png`, `-1200x400`, `-600x200` | 3:1 | X header and smaller banners |
+
+`render.js` writes:
+
+| File | Size | Use |
+| --- | --- | --- |
 | `public/brand/badge.png` | 512, transparent | The badge alone |
 | `public/og.png` | 1200x630 | Original token campaign art |
 
