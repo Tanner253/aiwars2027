@@ -15,7 +15,7 @@ export const SITE = {
   titleDay: "2026-12-31",
   titleName: "2026 Crown",
   socials: [
-    { label: "X", href: "" },
+    { label: "X", href: "https://x.com/aiwarspf" },
     { label: "Telegram", href: "" },
     { label: "TikTok", href: "" },
     { label: "Instagram", href: "" },
