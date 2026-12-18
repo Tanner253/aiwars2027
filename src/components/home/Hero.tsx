@@ -14,6 +14,7 @@ import Modal from "../Modal";
 import Collection from "../arena/Medallion";
 import { useGame } from "../game/GameProvider";
 import Title from "../war/Title";
+import HeroCA from "./HeroCA";
 import Circuit from "../war/Circuit";
 import { createAudio } from "../war/audio";
 import "../war/war.css";
@@ -111,6 +112,7 @@ export default function Hero() {
             <i/>
             <button className="guide" type="button" onClick={()=>setGuideOpen(true)}><CircleHelp size={17}/>How it works</button>
           </div>
+          <HeroCA/>
         </div>
         <div className="grid-deck">
           <div className="deck-heading">
