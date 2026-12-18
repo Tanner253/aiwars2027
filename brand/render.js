@@ -304,13 +304,7 @@ async function main() {
     render(svg, file, width);
     out.push(path.relative(ROOT, file));
   };
-  for (const w of [1024, 400]) put(logo(), path.join(BRAND, `aiwars-pfp-${w}.png`), w);
-  for (const [w, h] of [
-    [1500, 500],
-    [1200, 400],
-    [600, 200],
-  ])
-    put(banner(), path.join(BRAND, `aiwars-banner-${w}x${h}.png`), w);
+  // The profile picture and X banners come from arcade.js, in the site's arcade look.
   put(badgeOnly(), path.join(BRAND, "badge.png"), 512);
   put(og(), path.join(ROOT, "public", "og.png"), 1200);
   // The website maintains its own share image and icons.
@@ -323,4 +317,4 @@ if (require.main === module)
     process.exit(1);
   });
 
-module.exports = { logo, banner, og, C, DISPLAY, NARROW, MONO, SQUEEZE, esc, badge, placeBadge, mark, sheet, rankBars, dashes, headline, hl, label, note, prompt, panel, pill, chip, render };
+module.exports = { woffToSfnt, logo, banner, og, C, DISPLAY, NARROW, MONO, SQUEEZE, esc, badge, placeBadge, mark, sheet, rankBars, dashes, headline, hl, label, note, prompt, panel, pill, chip, render };
